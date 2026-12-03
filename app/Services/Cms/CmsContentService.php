@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\DB;
  *     '_visible' => ['home' => true, ...],
  *   ]
  *
+ *   $cms['partners']['logos'] = [['name' => ..., 'logo' => url, 'url' => tautan|''], ...]
+ *   berisi logo partner aktif (urut display_order) untuk section "Partner & brand".
+ *
  * Aturan tampil per halaman (section):
  *   - halaman berstatus Published                => konten dibaca dari database
  *   - halaman belum ada di database              => tampil memakai teks bawaan di view
@@ -40,11 +43,23 @@ class CmsContentService
         'kontak'           => 'contact',
     ];
 
+    public const SECTION_ANCHORS = [
+        'about'     => '#tentang',
+        'vm'        => '#visi',
+        'products'  => '#produk',
+        'projects'  => '#proyek',
+        'customers' => '#pelanggan',
+        'partners'  => '#partner',
+        'testi'     => '#testimoni',
+        'contact'   => '#kontak',
+    ];
+
     private ?array $content = null;
+    private ?array $draftContent = null;
 
     public function all(): array
     {
-        return $this->content ??= $this->build();
+        return $this->content ??= $this->withRenderableSections($this->build());
     }
 
     /**
@@ -53,6 +68,11 @@ class CmsContentService
      * Metode ini tidak mengubah cache all() maupun data Published.
      */
     public function allWithDrafts(): array
+    {
+        return $this->draftContent ??= $this->withRenderableSections($this->buildWithDrafts());
+    }
+
+    private function buildWithDrafts(): array
     {
         $result = $this->build();
 
@@ -102,6 +122,22 @@ class CmsContentService
             $result['_visible'][$key] = true;
         }
 
+        // Logo partner pada pratinjau mengikuti daftar partner di Draft (bila ada).
+        $draftPartners = $result['partners']['partners'] ?? null;
+        if (is_array($draftPartners)) {
+            $result['partners']['logos'] = collect($draftPartners)
+                ->filter(fn ($row) => is_array($row) && (int) ($row['is_active'] ?? 1) === 1)
+                ->sortBy(fn ($row) => (int) ($row['display_order'] ?? 0))
+                ->map(fn ($row) => [
+                    'name' => (string) ($row['partner_name'] ?? ''),
+                    'logo' => self::safeAssetUrl($row['logo_url'] ?? ''),
+                    'url'  => self::safeLink($row['website_url'] ?? ''),
+                ])
+                ->filter(fn ($row) => $row['logo'] !== '')
+                ->values()
+                ->all();
+        }
+
         $result['_preview'] = true;
         return $result;
     }
@@ -111,11 +147,42 @@ class CmsContentService
      */
     public function partners(): Collection
     {
-        return CmsPartner::active()->with('media')->get()->map(fn ($partner) => [
-            'name' => $partner->partner_name,
-            'logo' => $partner->media ? self::mediaUrl($partner->media->file_path) : '',
-            'url'  => $partner->website_url,
-        ]);
+        return CmsPartner::active()->with('media')->get()
+            ->filter(fn ($partner) => $partner->media && empty($partner->media->deleted_at))
+            ->map(fn ($partner) => [
+                'name' => $partner->partner_name,
+                'logo' => self::mediaUrl($partner->media->file_path),
+                'url'  => self::safeLink($partner->website_url),
+            ])
+            ->values();
+    }
+
+    public static function telephoneLink(string $phone): string
+    {
+        $number = preg_replace('/[\s().-]+/', '', $phone);
+
+        return preg_match('/^\+?[0-9]+$/D', $number) ? 'tel:' . $number : '';
+    }
+
+    public static function emailLink(string $email): string
+    {
+        return filter_var($email, FILTER_VALIDATE_EMAIL) ? 'mailto:' . $email : '';
+    }
+
+    /** Hanya http(s) yang boleh menjadi tautan keluar; selain itu dikosongkan. */
+    public static function safeLink(?string $url): string
+    {
+        $url = trim((string) $url);
+
+        return preg_match('#^https?://#i', $url) ? $url : '';
+    }
+
+    /** URL gambar yang aman: path relatif aplikasi atau http(s). */
+    public static function safeAssetUrl(?string $url): string
+    {
+        $url = trim((string) $url);
+
+        return ($url !== '' && preg_match('#^(/(?!/)|https?://)#i', $url)) ? $url : '';
     }
 
     public static function mediaUrl(?string $path): string
@@ -154,7 +221,7 @@ class CmsContentService
         }
 
         if (!$published) {
-            return $result;
+            return $this->withPartnerLogos($result);
         }
 
         $pageIds = array_keys($published);
@@ -238,28 +305,67 @@ class CmsContentService
 
             // Cadangan: list yang tersimpan sebagai baris cms_items.
             foreach ($itemsByPage->get($pageId, collect())->groupBy('section_key') as $section => $rows) {
-                if (!empty($content[$section]) && is_array($content[$section])) {
-                    continue;
-                }
-
-                $content[$section] = $rows->map(fn ($item) => [
-                    'tag'   => $item->subtitle ?? '',
-                    'title' => $item->title ?? '',
-                    'meta'  => $item->meta ?? '',
-                    'name'  => $item->title ?? '',
-                    'role'  => $item->subtitle ?? '',
-                    'quote' => $item->description ?? '',
-                    'text'  => $item->title ?? '',
-                    'desc'  => $item->description ?? '',
-                    'value' => $item->item_value ?? '',
-                    'label' => $item->subtitle ?? '',
-                    'icon'  => $item->meta ?? '',
-                    'img'   => $url($item->media_id),
-                ])->values()->all();
+                $content[$section] = $rows->map(function ($item) use ($url) {
+                    $payload = json_decode((string) ($item->description ?? ''), true);
+                    if (!is_array($payload)) {
+                        $payload = [
+                            'tag' => $item->subtitle ?? '',
+                            'title' => $item->title ?? '',
+                            'meta' => $item->meta ?? '',
+                            'name' => $item->title ?? '',
+                            'role' => $item->subtitle ?? '',
+                            'quote' => $item->description ?? '',
+                            'text' => $item->title ?? '',
+                            'desc' => $item->description ?? '',
+                            'value' => $item->item_value ?? '',
+                            'label' => $item->subtitle ?? '',
+                            'icon' => $item->meta ?? '',
+                            'rating' => '5',
+                        ];
+                    }
+                    if (array_key_exists('img', $payload) && is_numeric($payload['img'])) {
+                        $payload['img'] = $url((int) $payload['img']);
+                    } elseif (!array_key_exists('img', $payload)) {
+                        $payload['img'] = $url($item->media_id);
+                    }
+                    return $payload;
+                })->values()->all();
             }
 
             $result[$key] = $content;
         }
+
+        return $this->withPartnerLogos($result);
+    }
+
+    private function withRenderableSections(array $result): array
+    {
+        foreach ([
+            'projects' => ['items', 'title'],
+            'partners' => ['logos', 'logo'],
+            'testi' => ['items', 'quote'],
+        ] as $section => [$list, $requiredField]) {
+            $rows = (array) ($result[$section][$list] ?? []);
+            $items = array_values(array_filter($rows, static function ($row) use ($requiredField) {
+                $value = is_array($row) ? ($row[$requiredField] ?? '') : '';
+
+                return is_scalar($value) && trim((string) $value) !== '';
+            }));
+
+            $result[$section][$list] = $items;
+            $result['_visible'][$section] = $result['_visible'][$section] && $items !== [];
+        }
+
+        return $result;
+    }
+
+    /** Sisipkan logo partner aktif dari tabel cms_partners ke konten section partner. */
+    private function withPartnerLogos(array $result): array
+    {
+        $result['partners']['logos'] = $this->partners()
+            ->filter(fn ($row) => $row['logo'] !== '')
+            ->values()
+            ->all();
 
         return $result;
     }

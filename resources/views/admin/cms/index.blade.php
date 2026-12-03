@@ -25,6 +25,11 @@
         ['k' => 'media', 'slug' => null, 'label' => 'Pustaka media', 'icon' => 'image', 'anchor' => '', 'desc' => ''],
     ];
 
+    // Tombol Edit/Simpan/Publish hanya aktif untuk pengguna dengan izin tulis CMS.
+    $cmsCanUpdate = (bool) (auth()->user()?->can('cms.update'));
+    $cmsUnreadMessages = (int) ($unreadMessages ?? 0);
+    $cmsDraftPages = collect($cmsNormalized ?? [])->where('has_draft', true)->count();
+
     $cmsSiteUrl = rtrim(Route::has('home') ? route('home') : url('/'), '/');
     $cmsUpdateUrl = Route::has('cms.pages.update')
         ? route('cms.pages.update', ['slug' => '__SLUG__'], false)
@@ -77,25 +82,36 @@
             $content[$fieldKey] = $value;
         }
 
-        // Fallback untuk data list yang tersimpan pada cms_items.
+        // cms_items menjadi sumber utama list setelah migrasi.
         foreach (($record['items'] ?? []) as $section => $rows) {
-            if (array_key_exists($section, $content) && is_array($content[$section]) && count($content[$section])) continue;
-            $content[$section] = collect($rows)->map(function ($item) use ($mediaUrl) {
-                return [
-                    'tag' => $item->subtitle ?? '',
-                    'title' => $item->title ?? '',
-                    'meta' => $item->meta ?? '',
-                    'name' => $item->title ?? '',
-                    'role' => $item->subtitle ?? '',
-                    'quote' => $item->description ?? '',
-                    'text' => $item->title ?? '',
-                    'desc' => $item->description ?? '',
-                    'value' => $item->item_value ?? '',
-                    'label' => $item->subtitle ?? '',
-                    'icon' => $item->meta ?? '',
-                    'img' => !empty($item->media_id) ? $mediaUrl($item->media_id) : '',
-                ];
-            })->values()->all();
+            if (count($rows)) {
+                $content[$section] = collect($rows)->map(function ($item) use ($mediaUrl) {
+                    $payload = json_decode((string) ($item->description ?? ''), true);
+                    if (!is_array($payload)) {
+                        $payload = [
+                            'tag' => $item->subtitle ?? '',
+                            'title' => $item->title ?? '',
+                            'meta' => $item->meta ?? '',
+                            'name' => $item->title ?? '',
+                            'role' => $item->subtitle ?? '',
+                            'quote' => $item->description ?? '',
+                            'text' => $item->title ?? '',
+                            'desc' => $item->description ?? '',
+                            'value' => $item->item_value ?? '',
+                            'label' => $item->subtitle ?? '',
+                            'icon' => $item->meta ?? '',
+                            'rating' => '5',
+                        ];
+                    }
+                    if (array_key_exists('img', $payload) && is_numeric($payload['img'])) {
+                        $payload['img'] = $mediaUrl((int) $payload['img']);
+                    } elseif (!array_key_exists('img', $payload) && !empty($item->media_id)) {
+                        $payload['img'] = $mediaUrl($item->media_id);
+                    }
+                    $payload['_item_id'] = (int) $item->item_id;
+                    return $payload;
+                })->values()->all();
+            }
         }
 
         // Draft tersimpan menimpa nilai yang sedang tayang agar editor melanjutkan draft terakhir.
@@ -164,7 +180,21 @@
 @media(min-width:1024px){ .cms-title { font-size:31px; line-height:44px; } }                                        /* Headline 4 Desktop */
 
 .cms-header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:24px; }
-.cms-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.cms-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.btn-icon { width:42px; padding-left:0; padding-right:0; }
+.btn .nbadge { display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 6px; border-radius:var(--r-full); background:var(--secondary-500); color:var(--neutral-900); font-size:11px; line-height:1; font-weight:700; }
+.btn .caret { width:14px; height:14px; margin-right:-2px; transition:transform .15s; }
+.am { position:relative; }
+.am.open .caret { transform:rotate(180deg); }
+.am-menu { display:none; position:absolute; right:0; top:calc(100% + 8px); z-index:40; width:300px; max-width:calc(100vw - 32px); padding:6px; background:#fff; border:1px solid var(--neutral-200); border-radius:var(--r-xl); box-shadow:var(--shadow-lg); }
+.am.open .am-menu { display:block; }
+.am-item { display:flex; align-items:flex-start; gap:12px; padding:10px 12px; border-radius:var(--r-lg); color:var(--neutral-900); text-decoration:none; }
+.am-item:hover,.am-item:focus-visible { background:var(--primary-50); outline:none; }
+.am-item .ic { margin-top:1px; color:var(--primary-500); }
+.am-item b { display:flex; align-items:center; gap:8px; font-family:var(--font-heading); font-size:14px; line-height:20px; font-weight:600; }
+.am-item small { display:block; margin-top:2px; font-size:12px; line-height:16px; color:var(--neutral-500); }
+.am-sep { height:1px; margin:6px 4px; background:var(--neutral-200); }
+@media(max-width:720px) { .cms-actions { width:100%; } .cms-actions .am-main { flex:1; } .cms-actions .am-main > .btn { width:100%; } }
 .cms-layout { display:block; width:100%; }
 
 /* Dropdown halaman */
@@ -248,10 +278,26 @@
     border: 1px solid var(--neutral-300);
     background: var(--surface, #fff);
     box-shadow: none;
+}
+
+/* Kursor mengetik untuk field teks */
+.cms-editor-fieldset:not(:disabled) input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.cms-editor-fieldset:not(:disabled) textarea {
+    cursor: text;
+}
+
+/* Kursor pointer untuk dropdown */
+.cms-editor-fieldset:not(:disabled) select {
+    cursor: pointer;
     appearance: auto;
     -webkit-appearance: menulist;
-    cursor: pointer;
     padding-right: 36px !important;
+}
+
+/* Kursor pointer untuk upload gambar */
+.cms-editor-fieldset:not(:disabled) input[type="file"],
+.cms-editor-fieldset:not(:disabled) .dropzone {
+    cursor: pointer;
 }
 
 /* MODE EDIT: stroke lebih jelas ketika field difokuskan */
@@ -324,6 +370,13 @@
 .lctl { display:flex; flex-direction:column; gap:2px; }
 .list-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:8px; }
 .list-head label { margin:0; }
+
+/* Khusus daftar layanan instalasi */
+.lblock[data-list-block="services"] .litem { display:grid; grid-template-columns:168px minmax(0,1fr) auto; gap:16px; align-items:start; padding:20px 0; }
+.lblock[data-list-block="services"] .lthumb { width:168px; min-width:0; }
+.lblock[data-list-block="services"] .lthumb .dropzone { width:100%; min-height:0; }
+.lblock[data-list-block="services"] .lfields { min-width:0; }
+.lblock[data-list-block="services"] .lctl { display:flex; flex-direction:column; gap:6px; }
 
 /* Button — Molecules: Primary (blue 500, hover 700), Secondary/alternative, Danger, radius 12, Montserrat label */
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:var(--r-xl); padding:10px 16px; font-family:var(--font-heading); font-size:14px; line-height:20px; font-weight:600; border:1px solid transparent; transition:background .15s, border-color .15s, color .15s; white-space:nowrap; cursor:pointer; text-decoration:none; }
@@ -405,7 +458,10 @@
 .cms-modal-foot { display:flex; justify-content:flex-end; gap:10px; padding:16px 22px; border-top:1px solid var(--neutral-200); background:#fff; }
 .cms-modal-body .field-grid { gap:16px; }
 @media(max-width:720px) { .cms-modal { padding:12px; } .cms-modal-card { max-height:94vh; } .cms-modal-head,.cms-modal-body,.cms-modal-foot { padding-left:16px; padding-right:16px; } }
-
+@media(max-width:720px) {
+    .lblock[data-list-block="services"] .litem { grid-template-columns:1fr; gap:12px; }
+    .lblock[data-list-block="services"] .lthumb { width:100%; max-width:240px; }
+    .lblock[data-list-block="services"] .lctl { flex-direction:row; }}
 @media(max-width:1050px) { .cms-dd { max-width:100%; } }
 @media(max-width:720px) { .field-grid { grid-template-columns:1fr; } .litem { flex-wrap:wrap; } .lthumb { width:100%; flex-basis:100%; } .lctl { flex-direction:row; } .panel-head,.panel-body,.panel-foot { padding-left:16px; padding-right:16px; } .toast { left:16px; right:16px; max-width:none; } }
 </style>
@@ -420,15 +476,50 @@
             <p class="cms-description">Kelola teks, gambar, layanan, proyek, sektor pelanggan, partner, testimoni, dan kontak yang tampil di website company profile. Urutan halaman di bawah mengikuti urutan section di website. Perubahan draft belum ditampilkan kepada pengunjung sampai dipublikasikan.</p>
         </div>
         <div class="cms-actions">
-            <a href="{{ url('/cms/trash') }}" class="btn btn-secondary">Sampah CMS</a>
-            <a href="{{ $cmsDraftPreviewUrl }}" target="_blank" rel="noopener" class="btn btn-secondary">
-                <svg class="ic" aria-hidden="true"><use href="#cms-i-eye"></use></svg> Pratinjau Draft
-            </a>
-            @if($cmsDraftPreviewUrl)    
-            <a href="{{ Route::has('home') ? route('home') : url('/') }}" target="_blank" rel="noopener" class="btn btn-primary">
-                <svg class="ic" aria-hidden="true"><use href="#cms-i-eye"></use></svg> Pratinjau Website
-            </a>
+            @if(Route::has('cms.messages.index'))
+                <a href="{{ route('cms.messages.index') }}" class="btn btn-secondary">
+                    <svg class="ic" aria-hidden="true"><use href="#cms-i-mail"></use></svg>
+                    Pesan masuk
+                    @if($cmsUnreadMessages > 0)<span class="nbadge" aria-label="{{ $cmsUnreadMessages }} pesan belum dibaca">{{ $cmsUnreadMessages }}</span>@endif
+                </a>
             @endif
+
+            {{-- Aksi utama: melihat hasil di website --}}
+            <div class="am am-main" data-am>
+                <button type="button" class="btn btn-primary" data-am-toggle aria-haspopup="menu" aria-expanded="false">
+                    <svg class="ic" aria-hidden="true"><use href="#cms-i-eye"></use></svg>
+                    Pratinjau
+                    <svg class="ic caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div class="am-menu" role="menu">
+                    @if($cmsDraftPreviewUrl)
+                        <a role="menuitem" class="am-item" href="{{ $cmsDraftPreviewUrl }}" target="_blank" rel="noopener">
+                            <svg class="ic" aria-hidden="true"><use href="#cms-i-eye"></use></svg>
+                            <span>
+                                <b>Pratinjau Draft @if($cmsDraftPages > 0)<span class="nbadge">{{ $cmsDraftPages }}</span>@endif</b>
+                                <small>{{ $cmsDraftPages > 0 ? $cmsDraftPages . ' halaman punya perubahan yang belum dipublikasikan.' : 'Belum ada draft. Menampilkan versi yang sedang tayang.' }}</small>
+                            </span>
+                        </a>
+                    @endif
+                    <a role="menuitem" class="am-item" href="{{ $cmsSiteUrl }}/" target="_blank" rel="noopener">
+                        <svg class="ic" aria-hidden="true"><use href="#cms-i-globe"></use></svg>
+                        <span><b>Buka Website</b><small>Tampilan yang saat ini dilihat pengunjung.</small></span>
+                    </a>
+                </div>
+            </div>
+
+            {{-- Menu lainnya: aksi yang jarang dipakai --}}
+            <div class="am" data-am>
+                <button type="button" class="btn btn-secondary btn-icon" data-am-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Menu lainnya" title="Menu lainnya">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+                </button>
+                <div class="am-menu" role="menu">
+                    <a role="menuitem" class="am-item" href="{{ Route::has('cms.trash.index') ? route('cms.trash.index') : url('/cms/trash') }}">
+                        <svg class="ic" aria-hidden="true"><use href="#cms-i-trash"></use></svg>
+                        <span><b>Sampah CMS</b><small>Pulihkan atau hapus permanen konten yang sudah dihapus.</small></span>
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -476,12 +567,31 @@
 
     const CMS_PAGES = @json($cmsPageDefinitions);
     const CMS_DATA = Object.assign({}, @json($cmsNormalized));
-    const CMS_PARTNERS = @json($cmsPartners);
+    let CMS_PARTNERS = @json($cmsPartners);
     const CMS_MEDIA = @json($cmsMedia);
     const CMS_UPDATE_URL = @json($cmsUpdateUrl);
     const CMS_SITE_URL = @json($cmsSiteUrl);
-    const CMS_HAS_UPDATE_ROUTE = !!CMS_UPDATE_URL;
-    let cmsCur = 'home';
+    const CMS_CAN_UPDATE = @json($cmsCanUpdate);
+    const CMS_HAS_UPDATE_ROUTE = !!CMS_UPDATE_URL && CMS_CAN_UPDATE;
+    const cmsPageParam = new URLSearchParams(window.location.search)
+    .get('cms_page');
+
+    let cmsCur = CMS_PAGES.some(page => page.k === cmsPageParam)
+        ? cmsPageParam
+        : 'home';
+
+    // Bersihkan parameter setelah halaman aktif berhasil dibaca
+    if (cmsPageParam) {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('cms_page');
+
+        window.history.replaceState(
+            {},
+            document.title,
+            cleanUrl.pathname + cleanUrl.search + cleanUrl.hash
+        );
+    }
+
     let cmsIsEditing = false;
     let cmsEditSnapshot = null;
     let cmsModalListKey = null;
@@ -493,12 +603,32 @@
     });
     const cmsDraft = JSON.parse(JSON.stringify(CMS_DATA));
 
+    // Gunakan daftar partner dari Draft jika tersedia; jika belum, mulai dari data Published.
+    if (Array.isArray(cmsDraft.partners?.content?.partners)) {
+        CMS_PARTNERS = cmsDraft.partners.content.partners;
+    } else {
+        getInitialPartners();
+    }
+
+    function getInitialPartners() {
+        if (!cmsDraft.partners) cmsDraft.partners = {content:{},status:'Draft'};
+        if (!cmsDraft.partners.content || Array.isArray(cmsDraft.partners.content)) cmsDraft.partners.content = {};
+        cmsDraft.partners.content.partners = CMS_PARTNERS.map(partner => ({...partner}));
+    }
+
     const $ = (selector, root = document) => root.querySelector(selector);
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
         '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;'
     })[char]);
     const ic = name => `<svg class="ic" aria-hidden="true"><use href="#cms-i-${esc(name)}"></use></svg>`;
     // type: 'success' (hijau) | 'error' (merah) | kosong (gelap). Klik untuk menutup.
+    // Token CSRF: dari <meta name="csrf-token"> bila ada, jika tidak dari cookie XSRF-TOKEN (Laravel).
+    const csrfHeaders = () => {
+        const meta = $('meta[name="csrf-token"]')?.content;
+        if (meta) return {'X-CSRF-TOKEN': meta};
+        const cookie = document.cookie.split('; ').find(row => row.startsWith('XSRF-TOKEN='));
+        return cookie ? {'X-XSRF-TOKEN': decodeURIComponent(cookie.split('=').slice(1).join('='))} : {};
+    };
     const toast = (message, type = '') => {
         const el = $('#cms-toast');
         if (!el) return;
@@ -569,14 +699,14 @@
      ------------------------------------------------------------------ */
     const CMS_FIELDS = {
         home: [
-            {t:'section',l:'Hero (bagian paling atas)',d:'Judul besar, tombol, dan gambar di sisi kanan.'},
+            {t:'section',l:'Hero (bagian paling atas)',d:'Judul dan tombol tampil di atas foto latar selebar halaman.'},
             {k:'heroTitle',l:'Judul utama',req:1,full:1,max:90,ph:'Mitra instalasi dan perlengkapan teknologi Anda'},
             {k:'heroSub',t:'textarea',l:'Sub judul',max:240,ph:'Jasa konstruksi dan instalasi, serta perdagangan perlengkapan alat kesehatan, …'},
             {k:'ctaLabel',l:'Teks tombol utama (kuning)',max:30,ph:'Minta penawaran'},
             {k:'ctaLink',t:'select',l:'Tombol utama menuju',opts:LINK_OPTS,def:'#kontak'},
-            {k:'cta2Label',l:'Teks tombol kedua (garis biru)',max:30,ph:'Lihat produk'},
+            {k:'cta2Label',l:'Teks tombol kedua (garis putih)',max:30,ph:'Lihat produk'},
             {k:'cta2Link',t:'select',l:'Tombol kedua menuju',opts:LINK_OPTS,def:'#produk'},
-            {k:'heroImg',t:'image',l:'Gambar hero',ratio:'1 / 1',w:300,hint:'Persegi (1:1), tampil dengan sudut membulat. JPG, PNG, atau WebP · maks. 2 MB.'},
+            {k:'heroImg',t:'image',l:'Gambar hero',ratio:'16 / 9',w:560,hint:'Disarankan foto lanskap 16:9. Tepi foto dapat terpotong mengikuti ukuran layar. Jika kosong, website memakai foto bawaan. JPG, PNG, atau WebP · maks. 2 MB.'},
             {k:'heroImgAlt',l:'Deskripsi gambar hero',full:1,max:120,ph:'Gedung perkantoran modern',hint:'Dibaca oleh pembaca layar dan mesin pencari.'},
 
             {t:'section',l:'Angka perusahaan',d:'Kartu angka yang menempel di bawah hero. Maksimal 4 (2 kolom di ponsel, 4 kolom di desktop).'},
@@ -599,6 +729,7 @@
             {t:'section',l:'Teks',d:'Kolom kiri pada bagian “Tentang perusahaan”.'},
             {k:'title',l:'Judul bagian',full:1,max:60,ph:'Tentang perusahaan'},
             {k:'body',t:'textarea',rows:5,l:'Profil perusahaan',req:1,hint:'Cantumkan tanggal berdiri dan bidang usaha di paragraf ini.',ph:'PT Meditech Cipta Inovasi didirikan pada …'},
+            {k:'body2',t:'textarea',rows:3,l:'Paragraf kedua (opsional)',ph:'Kami berkomitmen memberikan pelayanan terbaik, …'},
             {k:'quote',t:'textarea',l:'Kutipan (kotak dengan garis kuning)',rows:2,max:160,ph:'Great things are never done by one person. They’re done by a team.'},
             {t:'section',l:'Foto',d:'Kolom kanan.'},
             {k:'img',t:'image',l:'Foto perusahaan',ratio:'4 / 3',w:420,hint:'Rasio 4:3. JPG, PNG, atau WebP · maks. 2 MB.'},
@@ -622,10 +753,8 @@
                 {k:'title',l:'Nama layanan',max:70,ph:'Jaringan gas medis & nurse call'}
             ]},
 
-            {t:'section',l:'Hardware',d:'Kartu besar di kiri bawah: gambar brand dan daftar kategori.'},
+            {t:'section',l:'Hardware',d:'Kartu daftar kategori perangkat keras. Logo di ticker dikelola melalui Partner & brand.'},
             {k:'hwTitle',l:'Judul blok',max:40,ph:'Hardware'},
-            {k:'hwImg',t:'image',l:'Gambar logo brand hardware',ratio:'5 / 2',w:560,fit:'contain',hint:'Kolase logo brand, ditampilkan utuh (tidak dipotong) selebar maks. 560 px. JPG, PNG, atau WebP · maks. 2 MB.'},
-            {k:'hwImgAlt',l:'Deskripsi gambar',max:120,ph:'Logo brand perangkat keras'},
             {k:'hardware',t:'list',l:'Kategori hardware',add:'Tambah kategori hardware',item:[
                 {k:'title',l:'Nama kategori',full:1,max:50,ph:'Paket hardware'},
                 {k:'desc',t:'textarea',l:'Isi / brand',rows:2,ph:'PC, laptop, notebook, dan server (HP, Dell, Lenovo, …).'}
@@ -664,10 +793,17 @@
         testi: [
             {t:'section',l:'Judul bagian'},
             {k:'title',l:'Judul',full:1,max:60,ph:'Kata pelanggan kami'},
-            {t:'section',l:'Kartu testimoni',d:'Tampil 3 kolom di desktop dengan bintang 5.'},
+            {t:'section',l:'Kartu testimoni',d:'Tampil 3 kolom di desktop dengan rating sesuai penilaian pelanggan.'},
             {k:'items',t:'list',l:'Testimoni pelanggan',add:'Tambah testimoni',item:[
                 {k:'name',l:'Nama',max:60,ph:'Budi Santoso'},
                 {k:'role',l:'Jabatan & instansi',max:80,ph:'Manajer Fasilitas, RS Contoh Sehat'},
+                {k:'rating',t:'select',l:'Rating pelanggan',opts:[
+                    {v:'1',l:'★☆☆☆☆ - 1 Bintang'},
+                    {v:'2',l:'★★☆☆☆ - 2 Bintang'},
+                    {v:'3',l:'★★★☆☆ - 3 Bintang'},
+                    {v:'4',l:'★★★★☆ - 4 Bintang'},
+                    {v:'5',l:'★★★★★ - 5 Bintang'}
+                ],def:'5',full:1},
                 {k:'quote',t:'textarea',l:'Kutipan',rows:2,max:220,ph:'Instalasi selesai tepat waktu dan timnya responsif saat ada kendala.'}
             ]}
         ],
@@ -720,6 +856,86 @@
         });
     }
 
+    let cmsPartnerEditingId = null;
+    let cmsPartnerEditingIndex = null;
+    let cmsPartnerLogoValue = '';
+
+    function openPartnerModal(partner = null, index = null) {
+        if (!cmsIsEditing) { toast('Klik Edit terlebih dahulu untuk mengelola partner.', 'error'); return; }
+        cmsPartnerEditingIndex = Number.isInteger(index) ? index : null;
+        cmsPartnerEditingId = partner?.partner_id ? Number(partner.partner_id) : null;
+        cmsPartnerLogoValue = partner?.logo_url || '';
+        $('#cms-partner-modal-title').textContent = partner ? 'Edit Partner' : 'Tambah Partner';
+        $('#cms-partner-name').value = partner?.partner_name || '';
+        $('#cms-partner-website').value = partner?.website_url || '';
+        $('#cms-partner-order').value = partner?.display_order ?? (CMS_PARTNERS.length + 1);
+        $('#cms-partner-active').value = String(partner?.is_active ?? 1);
+        const preview = $('#cms-partner-preview');
+        const dropzone = $('#cms-partner-dropzone');
+        preview.src = cmsPartnerLogoValue;
+        preview.style.display = cmsPartnerLogoValue ? 'block' : 'none';
+        dropzone.classList.toggle('has', !!cmsPartnerLogoValue);
+        $('#cms-partner-image-label').textContent = cmsPartnerLogoValue ? 'Ganti logo partner' : 'Unggah logo partner';
+        $('#cms-partner-logo-file').value = '';
+        const modal = $('#cms-partner-modal');
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closePartnerModal() {
+        const modal = $('#cms-partner-modal');
+        if (!modal) return;
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+        cmsPartnerEditingId = null;
+        cmsPartnerEditingIndex = null;
+        cmsPartnerLogoValue = '';
+    }
+
+    function savePartner() {
+        const name = $('#cms-partner-name').value.trim();
+        if (!name) { toast('Nama partner wajib diisi.', 'error'); $('#cms-partner-name').focus(); return; }
+        if (!cmsPartnerLogoValue) { toast('Logo partner wajib diunggah.', 'error'); return; }
+        if (name.length > 191) { toast('Nama partner maksimal 191 karakter.', 'error'); return; }
+
+        const payload = {
+            partner_id:cmsPartnerEditingId,
+            partner_name:name,
+            website_url:$('#cms-partner-website').value.trim(),
+            logo_url:cmsPartnerLogoValue,
+            display_order:Number($('#cms-partner-order').value || 0),
+            is_active:Number($('#cms-partner-active').value)
+        };
+        const rows = getContent('partners').partners;
+
+        if (cmsPartnerEditingIndex !== null) {
+            rows[cmsPartnerEditingIndex] = {...rows[cmsPartnerEditingIndex],...payload};
+        } else {
+            rows.push(payload);
+        }
+
+        CMS_PARTNERS = rows;
+        closePartnerModal();
+        renderPage();
+        toast('Perubahan partner tersimpan sementara. Klik Simpan Draft atau Publish untuk menerapkannya.', 'success');
+    }
+
+    function deletePartner(index) {
+        if (!cmsIsEditing) return;
+
+        const rows = getContent('partners').partners;
+        const position = Number(index);
+        const partner = Array.isArray(rows) && Number.isInteger(position) ? rows[position] : null;
+        if (!partner || !window.confirm(
+            `Hapus partner “${partner.partner_name}” dari daftar? Website publik akan diperbarui setelah Publish.`
+        )) return;
+
+        rows.splice(position, 1);
+        CMS_PARTNERS = rows;
+        renderPage();
+        toast('Partner dihapus dari Draft. Website belum berubah sampai Publish.');
+    }
+
     /* ------------------------------------------------------------------
      | Render field
      ------------------------------------------------------------------ */
@@ -769,7 +985,7 @@
         const imageField = field.item.find(sub => sub.t === 'image');
         const otherFields = field.item.filter(sub => sub !== imageField);
         const atMax = field.max && rows.length >= field.max;
-        return `<div class="field full lblock">
+        return `<div class="field full lblock" data-list-block="${esc(field.k)}">
             <div class="list-head"><label>${esc(field.l)}${field.max?` <span class="muted">· ${rows.length}/${field.max}</span>`:''}</label>
                 <button type="button" class="btn btn-secondary btn-sm" data-list-add="${esc(field.k)}" ${atMax?'disabled':''}>${ic('plus')}${esc(field.add || 'Tambah item')}</button></div>
             ${rows.map((item,index)=>`<div class="litem">
@@ -797,15 +1013,26 @@
         return `<div class="field full" style="margin-top:6px">
             <div class="field-section"><b>Logo brand</b><span>Daftar logo yang tampil di website (hanya yang berstatus aktif). Urutan mengikuti display order.</span></div>
             <ul class="partner-grid" style="margin-top:12px">${active.map(p=>p.logo_url?`<li><img src="${esc(p.logo_url)}" alt="${esc(p.partner_name)}"></li>`:`<li class="muted">${esc(p.partner_name)}</li>`).join('') || '<li class="muted" style="grid-column:1/-1;border:0">Belum ada logo yang ditampilkan.</li>'}</ul>
-            <div class="sect-title" style="margin-top:20px">Semua partner <span class="muted">· ${CMS_PARTNERS.length} terdaftar</span></div>
-            ${CMS_PARTNERS.map(p=>`<div class="prow ${Number(p.is_active)!==1?'off':''}">${p.logo_url?`<img class="plogo" src="${esc(p.logo_url)}" alt="Logo ${esc(p.partner_name)}">`:'<div class="plogo muted">Tanpa logo</div>'}<div class="pinfo"><b>${esc(p.partner_name)}</b><div class="cell-sub">${esc(p.website_url || 'Tanpa website')}</div></div><span class="status ${Number(p.is_active)===1?'s-approved':'s-neutral'}">${Number(p.is_active)===1?'Aktif':'Nonaktif'}</span></div>`).join('') || '<div class="q-empty">Belum ada partner pada database.</div>'}
-            <p class="muted" style="margin-top:12px">Tambah, ubah, atau hapus logo partner memerlukan endpoint partner tersendiri; judul dan pengantar di atas dapat disimpan dari halaman ini.</p>
+            <div class="sect-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px"><span>Semua partner <span class="muted">· ${CMS_PARTNERS.length} terdaftar</span></span><button type="button" class="btn btn-primary btn-sm" data-partner-add>${ic('plus')} Tambah Partner</button></div>
+            ${CMS_PARTNERS.map((p,index)=>`<div class="prow ${Number(p.is_active)!==1?'off':''}">${p.logo_url?`<img class="plogo" src="${esc(p.logo_url)}" alt="Logo ${esc(p.partner_name)}">`:'<div class="plogo muted">Tanpa logo</div>'}<div class="pinfo"><b>${esc(p.partner_name)}</b><div class="cell-sub">${esc(p.website_url || 'Tanpa website')}</div></div><span class="status ${Number(p.is_active)===1?'s-approved':'s-neutral'}">${Number(p.is_active)===1?'Aktif':'Nonaktif'}</span><div style="display:flex;gap:6px"><button type="button" class="btn btn-secondary btn-sm" data-partner-edit="${index}">Edit</button><button type="button" class="btn btn-danger btn-sm" data-partner-delete="${index}">Hapus</button></div></div>`).join('') || '<div class="q-empty">Belum ada partner pada database.</div>'}
+            <p class="muted" style="margin-top:12px">Partner yang dihapus dari Draft akan dipindahkan ke Sampah CMS setelah Publish dan dapat dipulihkan.</p>
+            <div class="cms-modal" id="cms-partner-modal" aria-hidden="true"><div class="cms-modal-card" role="dialog" aria-modal="true" aria-labelledby="cms-partner-modal-title"><div class="cms-modal-head"><div class="cms-modal-title" id="cms-partner-modal-title">Tambah Partner</div><button type="button" class="icon-act" data-partner-close aria-label="Tutup">&times;</button></div><div class="cms-modal-body"><div class="field-grid"><div class="field full"><label for="cms-partner-name">Nama partner <i class="rq">*</i></label><input id="cms-partner-name" type="text" maxlength="191" placeholder="Nama brand"></div><div class="field full"><label>Logo partner <i class="rq">*</i></label><label class="dropzone fit-contain" id="cms-partner-dropzone" style="height:auto;aspect-ratio:16/5;max-width:100%"><img id="cms-partner-preview" alt="Pratinjau logo" style="display:none;object-fit:contain"><span class="dz-in"><span>${ic('image')}</span><b id="cms-partner-image-label">Unggah logo partner</b><small>Format JPG, PNG, WebP · Maks. 2 MB</small><span class="btn btn-primary dz-upload-btn">${ic('upload')} Pilih gambar</span></span><input id="cms-partner-logo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden></label></div><div class="field full"><label for="cms-partner-website">Website partner</label><input id="cms-partner-website" type="url" maxlength="500" placeholder="https://example.com"></div><div class="field"><label for="cms-partner-order">Urutan tampilan</label><input id="cms-partner-order" type="number" min="0" value="${CMS_PARTNERS.length+1}"></div><div class="field"><label for="cms-partner-active">Status</label><select id="cms-partner-active"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></div></div></div><div class="cms-modal-foot"><button type="button" class="btn btn-secondary" data-partner-close>Batal</button><button type="button" class="btn btn-primary" id="cms-partner-save">Simpan Partner</button></div></div></div>
         </div>`;
     }
     function renderMedia() {
         $('#cms-editor').innerHTML = `<div class="panel"><div class="panel-head"><div><div class="panel-title">Pustaka media</div><div class="panel-sub">${CMS_MEDIA.length} file media tersimpan. Ganti gambar melalui field pada halaman terkait.</div></div></div><div class="panel-body"><div class="mgrid">
             ${CMS_MEDIA.map(media=>`<div class="mitem">${media.url?`<img src="${esc(media.url)}" alt="${esc(media.alt_text || media.file_name)}" class="${String(media.media_type||'').includes('svg')?'logo':''}">`:'<div class="q-empty">Pratinjau tidak tersedia</div>'}<b>${esc(media.file_name)}</b><span>${esc(media.alt_text || 'Media website')}</span></div>`).join('') || '<div class="q-empty">Pustaka media masih kosong.</div>'}
         </div></div></div>`;
+    }
+
+    function hasUnsavedChanges() {
+        return cmsIsEditing && JSON.stringify(getContent(cmsCur)) !== JSON.stringify(cmsEditSnapshot);
+    }
+
+    function confirmLeavingEditor(event) {
+        if (!hasUnsavedChanges()) return;
+        event.preventDefault();
+        event.returnValue = true;
     }
 
     function startEdit() {
@@ -815,6 +1042,7 @@
         );
 
         cmsIsEditing = true;
+        window.addEventListener('beforeunload', confirmLeavingEditor);
         renderPage();
     }
 
@@ -825,17 +1053,19 @@
             );
         }
 
+        if (cmsCur === 'partners') {
+            CMS_PARTNERS = getContent('partners').partners || [];
+        }
+
         cmsIsEditing = false;
         cmsEditSnapshot = null;
+        window.removeEventListener('beforeunload', confirmLeavingEditor);
 
         renderPage();
     }
 
     function cancelEdit() {
-        const isDirty = JSON.stringify(getContent(cmsCur)) !==
-            JSON.stringify(cmsEditSnapshot);
-
-        if (isDirty && !confirm(
+        if (hasUnsavedChanges() && !window.confirm(
             'Perubahan yang belum disimpan akan dibuang. Lanjutkan?'
         )) {
             return;
@@ -908,7 +1138,8 @@
                             ${ic('upload')}Publish
                         </button>
                     ` : `
-                        <button type="button" class="btn btn-primary" id="cms-edit">
+                        <button type="button" class="btn btn-primary" id="cms-edit"
+                            ${CMS_CAN_UPDATE ? '' : 'disabled title="Anda tidak memiliki izin mengubah konten CMS."'}>
                             Edit
                         </button>
                     `}
@@ -918,8 +1149,9 @@
             ${CMS_HAS_UPDATE_ROUTE ? '' : `
                 <div style="padding:0 24px 16px">
                     <p class="muted">
-                        Penyimpanan belum aktif karena route
-                        <code>cms.pages.update</code> belum terdaftar.
+                        ${CMS_CAN_UPDATE
+                            ? 'Penyimpanan belum aktif karena route <code>cms.pages.update</code> belum terdaftar.'
+                            : 'Akun Anda hanya memiliki akses lihat. Hubungi administrator untuk izin mengubah konten CMS.'}
                     </p>
                 </div>
             `}
@@ -1018,12 +1250,23 @@
         [rows[index],rows[next]]=[rows[next],rows[index]];
         renderPage();
     }
-    function removeListItem(listKey,index) {
+    function removeListItem(listKey, index) {
+        if (!cmsIsEditing || !Number.isInteger(index)) return;
+
+        const field = CMS_FIELDS[cmsCur]?.find(field => field.k === listKey && field.t === 'list');
         const rows = getContent(cmsCur)[listKey];
-        if (!Array.isArray(rows) || !rows[index]) return;
-        rows.splice(index,1);
+        const item = field && Array.isArray(rows) ? rows[index] : null;
+        if (!item) return;
+
+        const name = String(item.title || item.name || item.label || '').trim();
+        const description = name ? `“${name}”` : `item nomor ${index + 1}`;
+        if (!window.confirm(
+            `Hapus ${description} dari ${field.l}? Website publik akan diperbarui setelah Publish.`
+        )) return;
+
+        rows.splice(index, 1);
         renderPage();
-        toast('Item dihapus. Klik Simpan draft atau Publish untuk menyimpan perubahan.');
+        toast('Item dihapus. Klik Simpan Draft atau Publish untuk menyimpan perubahan.');
     }
 
     /* ------------------------------------------------------------------
@@ -1058,9 +1301,15 @@
         if (!cmsIsEditing) {
             return toast('Klik Edit terlebih dahulu untuk mengubah konten.', 'error');}
         if (!CMS_HAS_UPDATE_ROUTE) return toast('Route penyimpanan CMS belum tersedia di backend.', 'error');
-        const slug = getPage(cmsCur)?.slug;
+        const page = getPage(cmsCur);
+        const slug = page?.slug;
         if (!slug) return toast('Halaman ini dikelola melalui modul khusus.');
-        if (publish && !validateRequired()) return;
+        if (publish) {
+            if (!validateRequired()) return;
+            if (!window.confirm(
+                `Publikasikan perubahan “${page.label}”? Konten website publik akan langsung diperbarui.`
+            )) return;
+        }
 
         const buttons = document.querySelectorAll('#cms-save,#cms-publish');
         buttons.forEach(button => button.disabled = true);
@@ -1072,7 +1321,7 @@
                     'Content-Type':'application/json',
                     'Accept':'application/json',
                     'X-Requested-With':'XMLHttpRequest',
-                    'X-CSRF-TOKEN':$('meta[name="csrf-token"]')?.content || ''
+                    ...csrfHeaders()
                 },
                 body:JSON.stringify({content:getContent(cmsCur),status:publish?'Published':'Draft'})
             });
@@ -1086,6 +1335,7 @@
                     : 'Gagal menyimpan konten. Silakan coba lagi atau hubungi administrator.';
                 throw new Error(message);
             }
+            window.removeEventListener('beforeunload', confirmLeavingEditor);
             toast(result.message || (publish ? 'Konten dipublikasikan.' : 'Draft tersimpan.'), 'success');
             setTimeout(() => window.location.reload(), 900);
         } catch (error) {
@@ -1098,6 +1348,15 @@
      | Event
      ------------------------------------------------------------------ */
     document.addEventListener('click', event => {
+        const partnerAdd = event.target.closest('[data-partner-add]');
+        if (partnerAdd) { openPartnerModal(); return; }
+        const partnerEdit = event.target.closest('[data-partner-edit]');
+        if (partnerEdit) { const index = Number(partnerEdit.dataset.partnerEdit); openPartnerModal(CMS_PARTNERS[index], index); return; }
+        const partnerDelete = event.target.closest('[data-partner-delete]');
+        if (partnerDelete) { deletePartner(partnerDelete.dataset.partnerDelete); return; }
+        if (event.target.closest('[data-partner-close]')) { closePartnerModal(); return; }
+        if (event.target.closest('#cms-partner-save')) { savePartner(); return; }
+        if (event.target.id === 'cms-partner-modal') { closePartnerModal(); return; }
         if (event.target.closest('#cms-modal-close') || event.target.closest('#cms-modal-cancel')) {
             closeAddListModal();
             return;
@@ -1115,10 +1374,7 @@
         const pageButton = event.target.closest('[data-cms-page]');
         if (pageButton) {
             if (cmsIsEditing) {
-                const isDirty = JSON.stringify(getContent(cmsCur)) !==
-                    JSON.stringify(cmsEditSnapshot);
-
-                if (isDirty && !confirm(
+                if (hasUnsavedChanges() && !window.confirm(
                     'Perubahan belum disimpan. Tinggalkan halaman dan buang perubahan?'
                 )) {
                     return;
@@ -1181,6 +1437,17 @@
     document.addEventListener('change', event => {
         if (!cmsIsEditing) return;
 
+        if (event.target.id === 'cms-partner-logo-file') {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { toast('Format gambar harus JPG, PNG, atau WebP.', 'error'); event.target.value=''; return; }
+            if (file.size > 2*1024*1024) { toast('Ukuran gambar maksimal 2 MB.', 'error'); event.target.value=''; return; }
+            const reader = new FileReader();
+            reader.onload = () => { cmsPartnerLogoValue = reader.result; $('#cms-partner-preview').src = reader.result; $('#cms-partner-preview').style.display = 'block'; $('#cms-partner-dropzone').classList.add('has'); $('#cms-partner-image-label').textContent = 'Ganti logo partner'; };
+            reader.readAsDataURL(file);
+            return;
+        }
+
         const changedPath = event.target.dataset.cmsPath;
         if (changedPath?.startsWith('__modal.')) {
             cmsModalItem[changedPath.slice('__modal.'.length)] = event.target.value;
@@ -1214,12 +1481,45 @@
     document.addEventListener('keydown', event => {
         if (event.key==='Escape') {
             if ($('#cms-add-modal')?.classList.contains('show')) closeAddListModal();
+            if ($('#cms-partner-modal')?.classList.contains('show')) closePartnerModal();
             $('#cms-dd')?.classList.remove('open');
             $('#cms-dd-btn')?.setAttribute('aria-expanded','false');
         }
     });
 
     renderPage();
+})();
+</script>
+<script>
+// Menu aksi di header CMS (Pratinjau, Menu lainnya): buka/tutup, klik di luar, Escape, panah atas/bawah.
+(function () {
+    const menus = [...document.querySelectorAll('[data-am]')];
+    const close = (except) => menus.forEach(m => {
+        if (m === except) return;
+        m.classList.remove('open');
+        m.querySelector('[data-am-toggle]')?.setAttribute('aria-expanded', 'false');
+    });
+    menus.forEach(menu => {
+        const toggle = menu.querySelector('[data-am-toggle]');
+        const items = () => [...menu.querySelectorAll('[role="menuitem"]')];
+        const setOpen = (open, focusFirst) => {
+            close(open ? menu : null);
+            menu.classList.toggle('open', open);
+            toggle.setAttribute('aria-expanded', String(open));
+            if (open && focusFirst) items()[0]?.focus();
+        };
+        toggle.addEventListener('click', () => setOpen(!menu.classList.contains('open')));
+        toggle.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true, true); } });
+        menu.addEventListener('keydown', e => {
+            const list = items(), i = list.indexOf(document.activeElement);
+            if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length]?.focus(); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length]?.focus(); }
+            if (e.key === 'Escape') { setOpen(false); toggle.focus(); }
+        });
+        menu.addEventListener('click', e => { if (e.target.closest('[role="menuitem"]')) setOpen(false); });
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('[data-am]')) close(null); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(null); });
 })();
 </script>
 @endpush

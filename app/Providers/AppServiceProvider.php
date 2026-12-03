@@ -64,6 +64,14 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Formulir "Hubungi kami" di website publik: batasi per IP agar tidak dibanjiri spam.
+        RateLimiter::for('contact', function (Request $request) {
+            return [
+                Limit::perMinute(3)->by('contact:' . $request->ip()),
+                Limit::perHour(15)->by('contact-hour:' . $request->ip()),
+            ];
+        });
+
         // Bagikan konten CMS ke layout & view publik (header, footer, section).
         View::composer(['layouts.public', 'public.*'], function ($view) {
             $content = app(CmsContentService::class);

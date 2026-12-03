@@ -12,12 +12,11 @@
      * ditampilkan hanya jika route backend terkait sudah tersedia.
      */
     $trashRows = collect();
+    $trashUserNames = collect();
     $trashTables = [
-        'cms_pages' => ['type' => 'Halaman', 'id' => 'page_id', 'title' => ['title', 'slug']],
         'cms_items' => ['type' => 'Item konten', 'id' => 'item_id', 'title' => ['title', 'name', 'item_title']],
         'cms_partners' => ['type' => 'Partner / brand', 'id' => 'partner_id', 'title' => ['partner_name', 'name']],
         'cms_media' => ['type' => 'Media', 'id' => 'media_id', 'title' => ['file_name', 'alt_text']],
-        'cms_fields' => ['type' => 'Field halaman', 'id' => 'field_id', 'title' => ['field_key']],
     ];
 
     foreach ($trashTables as $table => $config) {
@@ -32,7 +31,7 @@
             }
 
             $section = $config['type'];
-            if ($table === 'cms_items' || $table === 'cms_fields') {
+            if ($table === 'cms_items') {
                 $page = !empty($raw['page_id']) && Schema::hasTable('cms_pages')
                     ? DB::table('cms_pages')->where('page_id', $raw['page_id'])->first()
                     : null;
@@ -50,7 +49,8 @@
                 'title' => $title,
                 'section' => $section,
                 'deleted_at' => $raw['deleted_at'] ?? null,
-                'deleted_by' => $raw['deleted_by'] ?? $raw['updated_by'] ?? null,
+                'deleted_by_id' => $raw['deleted_by'] ?? null,
+                'deleted_by' => $raw['deleted_by'] ?? null,
                 'description' => $raw['description'] ?? $raw['field_value'] ?? $raw['alt_text'] ?? null,
                 'image' => $table === 'cms_media' && !empty($raw['file_path'])
                     ? (str_starts_with($raw['file_path'], 'http') ? $raw['file_path'] : '/storage/' . ltrim($raw['file_path'], '/'))
@@ -60,10 +60,20 @@
         }
     }
 
-    $trashRows = $trashRows->sortByDesc(fn ($row) => $row['deleted_at'] ? strtotime($row['deleted_at']) : 0)->values();
+    // Tampilkan nama pengguna yang menghapus (bukan hanya ID).
+    $trashUserIds = $trashRows->pluck('deleted_by_id')->filter()->unique()->values();
+    if ($trashUserIds->isNotEmpty() && Schema::hasTable('users')) {
+        $trashUserNames = DB::table('users')->whereIn('user_id', $trashUserIds)->pluck('name', 'user_id');
+    }
+    $trashRows = $trashRows->map(function ($row) use ($trashUserNames) {
+        $row['deleted_by'] = $row['deleted_by_id'] ? ($trashUserNames[$row['deleted_by_id']] ?? ('Pengguna #' . $row['deleted_by_id'])) : 'Tidak tercatat';
+        return $row;
+    })->sortByDesc(fn ($row) => $row['deleted_at'] ? strtotime($row['deleted_at']) : 0)->values();
     $trashCount = $trashRows->count();
-    $canRestoreTrash = Route::has('cms.trash.restore');
-    $canForceDeleteTrash = Route::has('cms.trash.force-delete');
+    // Aksi tulis hanya ditampilkan untuk pengguna dengan izin cms.update (sama dengan middleware route).
+    $canWriteCms = (bool) (auth()->user()?->can('cms.update'));
+    $canRestoreTrash = $canWriteCms && Route::has('cms.trash.restore');
+    $canForceDeleteTrash = $canWriteCms && Route::has('cms.trash.force-delete');
 @endphp
 
 @push('styles')
@@ -97,9 +107,17 @@
 .cms-trash .item-sub{font-size:11px;color:var(--ct-muted);margin-top:4px}
 .cms-trash .type-pill{display:inline-flex;padding:4px 8px;border-radius:999px;background:#f5f5f5;color:#525252;font-size:11px;font-weight:600;white-space:nowrap}
 .cms-trash .deleted-time{white-space:nowrap;color:#525252;font-size:12px}
-.cms-trash .actions{display:flex;gap:8px;align-items:center;white-space:nowrap}
-.cms-trash .text-btn{border:0;background:none;padding:4px 0;color:var(--ct-primary);font-size:12px;font-weight:700;cursor:pointer}
-.cms-trash .text-btn.danger{color:#c10007}
+.cms-trash th:last-child{width:260px;min-width:240px} 
+.cms-trash td:last-child{min-width:240px}
+.cms-trash .actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;white-space:normal}
+.cms-trash .actions form{display:inline-flex;margin:0}
+.cms-trash .action-btn{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:7px 11px;border:1px solid #d8dee8;border-radius:7px;background:#fff;color:#344054;text-decoration:none;font-size:11px;line-height:1.2;font-weight:650;cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.cms-trash .action-btn:hover{background:#f8fafc;border-color:#aeb8c7}
+.cms-trash .action-btn:focus-visible{outline:3px solid rgba(13,33,161,.18);outline-offset:2px}
+.cms-trash .action-btn.restore{background:#eef4ff;border-color:#c7d7fe;color:#1744a3}
+.cms-trash .action-btn.restore:hover{background:#e0eaff;border-color:#9db8fc}
+.cms-trash .action-btn.danger{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.cms-trash .action-btn.danger:hover{background:#ffe4e6;border-color:#fda4af}
 .cms-trash .empty{padding:54px 20px;text-align:center;color:var(--ct-muted)}
 .cms-trash .empty-icon{width:48px;height:48px;border-radius:14px;background:#f5f5f5;display:grid;place-items:center;margin:0 auto 12px;color:#737373;font-size:22px}
 .cms-trash .notice{margin:16px 20px 20px;padding:12px 14px;border-radius:8px;background:#fefce8;color:#854d0e;font-size:12px;line-height:1.6}
@@ -124,7 +142,7 @@
             <h1>Sampah CMS</h1>
             <p class="subtitle">Kelola halaman, item konten, partner, field, dan media yang dihapus sementara. Pulihkan data untuk mengaktifkannya kembali atau hapus permanen jika sudah tidak diperlukan.</p>
         </div>
-        <a href="{{ url('/cms') }}" class="btn">← Kembali ke CMS</a>
+        <a href="{{ Route::has('cms.pages.index') ? route('cms.pages.index') : url('/cms') }}" class="btn">← Kembali ke CMS</a>
     </div>
 
     @if(session('success'))
@@ -169,14 +187,14 @@
                         <td><span class="type-pill">{{ $row['type'] }}</span></td>
                         <td>{{ $row['section'] }}</td>
                         <td><div class="deleted-time">{{ $row['deleted_at'] ? \Carbon\Carbon::parse($row['deleted_at'])->format('d M Y, H:i') : '—' }}</div></td>
-                        <td>{{ $row['deleted_by'] ?? 'Tidak tercatat' }}</td>
+                        <td>{{ $row['deleted_by'] }}</td>
                         <td><div class="actions">
-                            <button type="button" class="text-btn" data-trash-detail='@json($row)'>Detail</button>
+                            <button type="button" class="action-btn" data-trash-detail='@json($row)'>Detail</button>
                             @if($canRestoreTrash)
-                                <form method="POST" action="{{ route('cms.trash.restore', ['type' => $row['table'], 'id' => $row['id']]) }}" onsubmit="return confirm('Pulihkan item ini?')">@csrf<button class="text-btn" type="submit">Pulihkan</button></form>
+                                <form method="POST" action="{{ route('cms.trash.restore', ['type' => $row['table'], 'id' => $row['id']]) }}" onsubmit="return confirm('Pulihkan item ini?')">@csrf<button class="action-btn restore" type="submit">Pulihkan</button></form>
                             @endif
                             @if($canForceDeleteTrash)
-                                <form method="POST" action="{{ route('cms.trash.force-delete', ['type' => $row['table'], 'id' => $row['id']]) }}" onsubmit="return confirm('Hapus permanen? Tindakan ini tidak dapat dibatalkan.')">@csrf @method('DELETE')<button class="text-btn danger" type="submit">Hapus permanen</button></form>
+                                <form method="POST" action="{{ route('cms.trash.force-delete', ['type' => $row['table'], 'id' => $row['id']]) }}" onsubmit="return confirm('Hapus permanen? Tindakan ini tidak dapat dibatalkan.')">@csrf @method('DELETE')<button class="action-btn danger" type="submit">Hapus permanen</button></form>
                             @endif
                         </div></td>
                     </tr>
@@ -186,8 +204,10 @@
                 </tbody>
             </table>
         </div>
-        @if(!$canRestoreTrash || !$canForceDeleteTrash)
-            <div class="notice">Sebagian aksi belum tersedia karena route backend belum terdaftar. Pastikan route Sampah CMS sudah dimuat dan aksesnya dibatasi untuk administrator CMS.</div>
+        @if(!$canWriteCms)
+            <div class="notice">Akun Anda hanya memiliki akses lihat, sehingga tombol Pulihkan dan Hapus permanen tidak ditampilkan.</div>
+        @elseif(!Route::has('cms.trash.restore') || !Route::has('cms.trash.force-delete'))
+            <div class="notice">Sebagian aksi belum tersedia karena route backend belum terdaftar.</div>
         @endif
     </section>
 </div>
