@@ -8,4 +8,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     require __DIR__ . '/admin.php';
     require __DIR__ . '/finance.php';
+
+    // INTEGRATION POINT: Sales module (Quotation, Sales Order, dan fitur Sales berikutnya).
+    require __DIR__ . '/sales.php';
 });
