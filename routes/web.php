@@ -2,25 +2,27 @@
 
 use Illuminate\Support\Facades\Route;
 
-$publicHost = parse_url(env("APP_PUBLIC_URL", "http://meditech.local"), PHP_URL_HOST);
-$internalHost = parse_url(env("APP_INTERNAL_URL", "http://app.meditech.local"), PHP_URL_HOST);
+// Nilai domain dibaca dari config/domains.php (aman untuk `config:cache`).
+$publicUrl    = rtrim((string) config('domains.public_url'), '/');
+$publicHost   = parse_url($publicUrl, PHP_URL_HOST);
+$internalHost = parse_url((string) config('domains.internal_url'), PHP_URL_HOST);
 
-// Public domain - company profile (no auth)
+// Domain publik - company profile (tanpa autentikasi)
 Route::domain($publicHost)->group(function () {
-    require __DIR__ . "/public.php";
+    require __DIR__ . '/public.php';
 });
 
-// Internal app subdomain - dashboard & operations (auth required)
+// Subdomain internal - dashboard & operasional (wajib login)
 Route::domain($internalHost)->group(function () {
     Route::get('/', function () {
         return redirect('/login');
     });
 
-    require __DIR__ . "/app.php";
-    require __DIR__ . "/auth.php";
+    require __DIR__ . '/app.php';
+    require __DIR__ . '/auth.php';
 });
 
-// Fallback: redirect root of default host to public site
-Route::get("/", function () use ($publicHost) {
-    return redirect("http://" . $publicHost . "/");
-})->name("home.redirect");
+// Cadangan: host lain (mis. localhost) diarahkan ke website publik.
+Route::get('/', function () use ($publicUrl) {
+    return redirect()->away($publicUrl . '/');
+})->name('home.redirect');

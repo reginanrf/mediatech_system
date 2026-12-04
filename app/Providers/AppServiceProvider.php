@@ -2,13 +2,13 @@
 
 namespace App\Providers;
 
-use App\Models\CMS\CmsPage;
 use App\Models\Permission;
 use App\Models\Sales\Invoice;
 use App\Policies\InvoicePolicy;
 use App\Models\Finance\Payment;
 use App\Policies\PaymentPolicy;
 use App\Models\User;
+use App\Services\Cms\CmsContentService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +21,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Register binding tambahan di sini bila dibutuhkan.
+        // Satu instance per request agar konten CMS hanya dibaca sekali.
+        $this->app->singleton(CmsContentService::class);
     }
 
     public function boot(): void
@@ -69,14 +70,22 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
-        // Share CMS fields with public views (home + layout)
+        // Formulir "Hubungi kami" di website publik: batasi per IP agar tidak dibanjiri spam.
+        RateLimiter::for('contact', function (Request $request) {
+            return [
+                Limit::perMinute(3)->by('contact:' . $request->ip()),
+                Limit::perHour(15)->by('contact-hour:' . $request->ip()),
+            ];
+        });
+
+        // Bagikan konten CMS ke layout & view publik (header, footer, section).
         View::composer(['layouts.public', 'public.*'], function ($view) {
-            $page = CmsPage::published()->where('slug', 'about-us')->first();
-            if (!$page) {
-                $page = CmsPage::published()->orderBy('page_id')->first();
-            }
-            $fields = $page ? $page->fields()->whereNull('deleted_at')->pluck('field_value', 'field_key') : collect();
-            $view->with('cmsFields', $fields);
+            $content = app(CmsContentService::class);
+            $cms = request()->routeIs('cms.pages.preview')
+                ? $content->allWithDrafts()
+                : $content->all();
+
+            $view->with('cms', $cms);
         });
     }
 }
