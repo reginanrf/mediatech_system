@@ -2,10 +2,12 @@
 
 namespace App\Models\CRM;
 
+use App\Models\Sales\Quotation;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Customer extends Model
 {
@@ -56,5 +58,15 @@ class Customer extends Model
     public function deletedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'deleted_by', 'user_id');
+    }
+
+    public function quotations(): HasMany
+    {
+        return $this->hasMany(Quotation::class, 'customer_id', 'customer_id');
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->notDeleted()->where('is_active', true);
     }
 }

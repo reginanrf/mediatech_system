@@ -3,10 +3,12 @@
 namespace App\Models\Inventory;
 
 use App\Enums\ProductType;
+use App\Models\Sales\QuotationItem;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
@@ -61,5 +63,15 @@ class Product extends Model
     public function deletedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'deleted_by', 'user_id');
+    }
+
+    public function quotationItems(): HasMany
+    {
+        return $this->hasMany(QuotationItem::class, 'product_id', 'product_id');
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->notDeleted()->where('is_active', true);
     }
 }

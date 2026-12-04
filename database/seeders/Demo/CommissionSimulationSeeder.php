@@ -20,6 +20,10 @@ class CommissionSimulationSeeder extends Seeder
         $orders = DB::table('sales_orders')->whereNotNull('salesperson_user_id')->get();
         foreach ($orders as $order) {
             $items = DB::table('sales_order_items')->where('sales_order_id', $order->sales_order_id)->get();
+            if ($items->isEmpty() || $items->contains(fn ($item) => $item->unit_cost_snapshot === null)) {
+                // An unknown PO cost is not zero; defer commission basis selection.
+                continue;
+            }
             $revenue = 0.0;
             $cost = 0.0;
             foreach ($items as $item) {

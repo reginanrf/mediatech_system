@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Http\Controllers\Sales;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Sales\CreateSalesOrderFromCustomerPoRequest;
+use App\Http\Requests\Sales\StoreCustomerPurchaseOrderRequest;
+use App\Models\Sales\CustomerPurchaseOrder;
+use App\Models\Sales\Quotation;
+use App\Services\Sales\CustomerPurchaseOrderService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class CustomerPurchaseOrderController extends Controller
+{
+    public function __construct(private readonly CustomerPurchaseOrderService $service) {}
+
+    public function index(Request $request): View
+    {
+        $perPage = (int) $request->input('per_page', 10);
+        $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 10;
+
+        $query = CustomerPurchaseOrder::query()->with(['quotation', 'salesOrder', 'creator']);
+
+        if ($request->filled('search')) {
+            $like = '%'.addcslashes(trim((string) $request->input('search')), '\\%_').'%';
+            $query->where(function ($q) use ($like) {
+                $q->where('po_number', 'like', $like)
+                    ->orWhereHas('quotation', fn ($qq) => $qq->withTrashed()
+                        ->where('quotation_number', 'like', $like)
+                        ->orWhere('bill_to_name_snapshot', 'like', $like));
+            });
+        }
+
+        $orders = $query->latest('customer_po_id')->paginate($perPage)->withQueryString();
+
+        if ($request->ajax()) {
+            return view('sales.customer-pos._results', ['pos' => $orders]);
+        }
+
+        // Quotation Approved aktif yang belum punya SO (kandidat registrasi PO).
+        $eligible = Quotation::query()
+            ->where('status', 'Approved')
+            ->whereDoesntHave('salesOrder')
+            ->orderByDesc('quotation_id')
+            ->get(['quotation_id', 'quotation_number', 'bill_to_name_snapshot']);
+
+        return view('sales.customer-pos.index', ['pos' => $orders, 'eligible' => $eligible, 'perPage' => $perPage]);
+    }
+
+    public function store(StoreCustomerPurchaseOrderRequest $request): JsonResponse
+    {
+        $cpo = $this->service->register($request->validated(), $request->file('attachment'), $request->user());
+
+        return response()->json(['message' => 'Customer PO '.$cpo->po_number.' berhasil diregistrasi.'], 201);
+    }
+
+    public function createSalesOrder(CreateSalesOrderFromCustomerPoRequest $request, CustomerPurchaseOrder $customerPo): JsonResponse
+    {
+        $order = $this->service->createSalesOrder($customerPo, $request->validated(), $request->user());
+
+        $message = 'Sales Order '.$order->so_number.' berhasil dibuat.';
+        $order->loadMissing('items');
+        if ($order->items->contains(fn ($i) => $i->product_id === null && $i->item_kind_snapshot === 'Barang')) {
+            $message .= ' Barang manual perlu dipetakan ke produk Inventory sebelum Goods Issue.';
+        }
+
+        return response()->json(['message' => $message]);
+    }
+
+    /** Lampiran dibaca dari disk privat dan hanya untuk pengguna ber-izin customer_pos.read. */
+    public function attachment(CustomerPurchaseOrder $customerPo): StreamedResponse
+    {
+        abort_unless(Storage::disk(CustomerPurchaseOrderService::DISK)->exists($customerPo->attachment_path), 404);
+
+        return Storage::disk(CustomerPurchaseOrderService::DISK)->response(
+            $customerPo->attachment_path,
+            $customerPo->attachment_original_name,
+            ['Content-Type' => $customerPo->attachment_mime]
+        );
+    }
+}
