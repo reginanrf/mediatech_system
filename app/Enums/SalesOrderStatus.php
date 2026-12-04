@@ -2,18 +2,6 @@
 
 namespace App\Enums;
 
-/**
- * Status Sales Order (prototype v6 s.d. v11: Open, Processing, Completed, Cancelled).
- *
- * Kolom sales_orders.status tetap string (sama seperti seeder dan QuotationService),
- * enum ini hanya menjadi sumber tunggal nilai, label, dan warna badge.
- *
- * Perpindahan status:
- *  - Open -> Cancelled        : CancelSalesOrderService (modul SO).
- *  - Open -> Processing       : [RELASI MODUL: Warehouse/Delivery Note] dipicu penyerahan sebagian.
- *  - Processing -> Completed  : [RELASI MODUL: Warehouse/Delivery Note] dipicu penyerahan seluruh
- *    item stok. Pemilik transisi ini [TIDAK TERCANTUM DI REFERENSI — PERLU KONFIRMASI].
- */
 enum SalesOrderStatus: string
 {
     case Open = 'Open';

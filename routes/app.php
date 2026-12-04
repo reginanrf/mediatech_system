@@ -10,4 +10,5 @@ Route::middleware(['auth', 'active'])->group(function () {
     require __DIR__ . '/finance.php';
     require __DIR__ . '/master-data.php';
     require __DIR__ . '/sales.php';
+    require __DIR__ . '/inventory.php';
 });

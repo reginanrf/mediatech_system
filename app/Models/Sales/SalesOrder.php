@@ -11,8 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+use App\Models\Inventory\GoodsIssue;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
 class SalesOrder extends Model
 {
+    use HasFactory;
+
     protected $table = 'sales_orders';
     protected $primaryKey = 'sales_order_id';
     protected $fillable = ['so_number','customer_id','quotation_id','created_by','salesperson_user_id','reference_number','sales_name_snapshot','sold_to_name_snapshot','sold_to_address_snapshot','ship_to_name_snapshot','ship_to_address_snapshot','contact_phone_snapshot','attention_snapshot','payment_terms_snapshot','order_date','delivery_date','shipment_method','peripheral_notes','subtotal','discount_amount','tax_rate','tax_amount','other_charges','total_amount','grand_total','status'];
@@ -33,7 +38,6 @@ class SalesOrder extends Model
         return $this->hasOne(CustomerPurchaseOrder::class, 'quotation_id', 'quotation_id')->latestOfMany('customer_po_id');
     }
 
-    // [RELASI MODUL: Warehouse]  goodsIssues()       -> goods_issues.sales_order_id
     // [RELASI MODUL: Invoice]    invoices()          -> invoices.sales_order_id
     // [RELASI MODUL: Komisi]     commissionPayouts() -> commission_payouts.sales_order_id
 
@@ -63,5 +67,10 @@ class SalesOrder extends Model
         }
 
         return ['ordered' => (string) $ordered->toScale(3), 'delivered' => (string) $delivered->toScale(3)];
+    }
+
+    public function goodsIssues(): HasMany
+    {
+        return $this->hasMany(GoodsIssue::class, 'sales_order_id');
     }
 }

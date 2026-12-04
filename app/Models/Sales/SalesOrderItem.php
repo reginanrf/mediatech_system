@@ -8,8 +8,14 @@ use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+use App\Models\Inventory\GoodsIssueItem;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 class SalesOrderItem extends Model
 {
+    use HasFactory;
+
     protected $table = 'sales_order_items';
     protected $primaryKey = 'so_item_id';
     public $timestamps = false;
@@ -65,4 +71,14 @@ class SalesOrderItem extends Model
 
     return (string) $remaining->toScale(3, \Brick\Math\RoundingMode::HALF_UP);
 }
+
+    protected function casts(): array
+    {
+        return ['quantity_ordered' => 'decimal:3', 'quantity_delivered' => 'decimal:3', 'unit_price' => 'decimal:2', 'unit_cost_snapshot' => 'decimal:2', 'discount_amount' => 'decimal:2', 'subtotal' => 'decimal:2'];
+    }
+
+    public function goodsIssueItems(): HasMany
+    {
+        return $this->hasMany(GoodsIssueItem::class, 'so_item_id');
+    }
 }

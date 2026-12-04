@@ -10,8 +10,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
 class Product extends Model
 {
+    use HasFactory;
+
     /** Satuan yang tersedia pada form produk (sumber: prototype v3). */
     public const UNITS = ['Unit', 'Pcs', 'Set', 'Paket', 'Titik', 'Bulan'];
 
@@ -73,5 +77,15 @@ class Product extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->notDeleted()->where('is_active', true);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class, 'product_id');
+    }
+
+    public function serials(): HasMany
+    {
+        return $this->hasMany(ProductSerial::class, 'product_id');
     }
 }
