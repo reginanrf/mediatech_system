@@ -6,6 +6,7 @@ use App\Enums\SalesOrderStatus;
 use App\Models\Sales\SalesOrder;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -30,6 +31,7 @@ class CancelSalesOrderService
      * [RELASI MODUL: Warehouse / Payment] nilai resmi ada di modul masing-masing -> PERLU KONFIRMASI.
      */
     private const GOODS_ISSUE_POSTED = 'Posted';
+
     private const PAYMENT_BLOCKING = ['Validated', 'Paid'];
 
     public function __construct(private readonly AuditLogService $audit) {}
@@ -87,7 +89,7 @@ class CancelSalesOrderService
 
     /**
      * @throws ValidationException bila aturan bisnis tidak terpenuhi
-     * @throws \Illuminate\Auth\Access\AuthorizationException bila tidak punya izin
+     * @throws AuthorizationException bila tidak punya izin
      */
     public function handle(SalesOrder $salesOrder, User $actor, string $reason): SalesOrder
     {

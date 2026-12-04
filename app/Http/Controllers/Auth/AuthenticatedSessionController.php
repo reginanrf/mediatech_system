@@ -4,18 +4,17 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Services\Audit\AuditLogService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
-use App\Services\Audit\AuditLogService;
 use Illuminate\View\View;
 
 class AuthenticatedSessionController extends Controller
 {
-    public function __construct(private readonly AuditLogService $audit)
-    {
-    }
+    public function __construct(private readonly AuditLogService $audit) {}
 
     public function create(): View|RedirectResponse
     {
@@ -31,7 +30,7 @@ class AuthenticatedSessionController extends Controller
         $credentials = $request->safe()->only(['email', 'password']);
         $credentials['is_active'] = true;
 
-        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withErrors(['email' => 'Email atau kata sandi tidak sesuai, atau akun tidak aktif.'])
                 ->onlyInput('email');
@@ -46,12 +45,12 @@ class AuthenticatedSessionController extends Controller
             'last_login_at' => $user->last_login_at?->toDateTimeString(),
         ]);
 
-        RateLimiter::clear('login:' . $this->throttleKey($request));
+        RateLimiter::clear('login:'.$this->throttleKey($request));
 
         return redirect()->intended(route('dashboard'));
     }
 
-    public function destroy(\Illuminate\Http\Request $request): RedirectResponse
+    public function destroy(Request $request): RedirectResponse
     {
         $user = $request->user();
         if ($user) {
@@ -65,8 +64,8 @@ class AuthenticatedSessionController extends Controller
         return redirect()->route('login')->with('status', 'Kamu berhasil keluar dari Meditech.');
     }
 
-    private function throttleKey(\Illuminate\Http\Request $request): string
+    private function throttleKey(Request $request): string
     {
-        return Str::transliterate(Str::lower(trim((string) $request->input('email')))) . '|' . $request->ip();
+        return Str::transliterate(Str::lower(trim((string) $request->input('email')))).'|'.$request->ip();
     }
 }

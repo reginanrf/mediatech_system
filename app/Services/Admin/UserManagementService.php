@@ -14,9 +14,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class UserManagementService
 {
-    public function __construct(private readonly AuditLogService $audit)
-    {
-    }
+    public function __construct(private readonly AuditLogService $audit) {}
 
     public function create(array $data, User $actor): User
     {
@@ -51,7 +49,7 @@ class UserManagementService
             $user = User::query()->whereKey($user->user_id)->lockForUpdate()->firstOrFail();
             $this->protectSuperAdminTarget($user, $actor);
 
-            if ($user->user_id === $actor->user_id && !(bool) $data['is_active']) {
+            if ($user->user_id === $actor->user_id && ! (bool) $data['is_active']) {
                 throw ValidationException::withMessages(['is_active' => 'Kamu tidak dapat menonaktifkan akun sendiri.']);
             }
 
@@ -72,7 +70,7 @@ class UserManagementService
             ];
 
             $remainsSuperAdmin = $roles->contains(fn (Role $role) => $role->is_super_admin);
-            if ($user->isSuperAdmin() && (!(bool) $data['is_active'] || !$remainsSuperAdmin)) {
+            if ($user->isSuperAdmin() && (! (bool) $data['is_active'] || ! $remainsSuperAdmin)) {
                 $this->ensureAnotherActiveSuperAdminExists($user);
             }
 
@@ -80,7 +78,7 @@ class UserManagementService
             $user->email = mb_strtolower($data['email']);
             $user->is_active = (bool) $data['is_active'];
 
-            $passwordUpdated = !empty($data['password']);
+            $passwordUpdated = ! empty($data['password']);
             if ($passwordUpdated) {
                 $user->password = Hash::make($data['password']);
                 $user->remember_token = bin2hex(random_bytes(30));
@@ -89,7 +87,7 @@ class UserManagementService
             $user->save();
             $this->syncRoles($user, $roles, $actor);
 
-            if (!$user->is_active || $passwordUpdated) {
+            if (! $user->is_active || $passwordUpdated) {
                 $this->invalidateDatabaseSessions($user);
             }
 
@@ -114,23 +112,23 @@ class UserManagementService
             $user = User::query()->whereKey($user->user_id)->lockForUpdate()->firstOrFail();
             $this->protectSuperAdminTarget($user, $actor);
 
-            if ($user->user_id === $actor->user_id && !$active) {
+            if ($user->user_id === $actor->user_id && ! $active) {
                 throw ValidationException::withMessages(['status' => 'Kamu tidak dapat menonaktifkan akun sendiri.']);
             }
 
-            if ($user->isSuperAdmin() && !$active) {
+            if ($user->isSuperAdmin() && ! $active) {
                 $this->ensureAnotherActiveSuperAdminExists($user);
             }
 
             $old = ['is_active' => $user->is_active];
             $user->is_active = $active;
-            if (!$active) {
+            if (! $active) {
                 // Rotasi remember token agar cookie Remember Me lama tidak dapat dipakai kembali.
                 $user->remember_token = Str::random(60);
             }
             $user->save();
 
-            if (!$active) {
+            if (! $active) {
                 $this->invalidateDatabaseSessions($user);
             }
 
@@ -144,7 +142,7 @@ class UserManagementService
         abort_unless($actor->isSuperAdmin() && $actor->can('users.assign_roles'), 403, 'Hanya Super Admin yang dapat menetapkan role pengguna.');
 
         $query = Role::query()->active()->whereIn('role_id', $roleIds);
-        if (!$actor->isSuperAdmin()) {
+        if (! $actor->isSuperAdmin()) {
             // Non-Super Admin hanya boleh menetapkan role kustom, bukan role bawaan sistem.
             $query->where('is_system_role', false)->where('is_super_admin', false);
         }
@@ -154,7 +152,7 @@ class UserManagementService
             throw ValidationException::withMessages(['role_ids' => 'Satu atau lebih role tidak aktif atau tidak tersedia.']);
         }
 
-        if ($roles->contains(fn (Role $role) => $role->is_super_admin) && !$actor->isSuperAdmin()) {
+        if ($roles->contains(fn (Role $role) => $role->is_super_admin) && ! $actor->isSuperAdmin()) {
             throw new AccessDeniedHttpException('Hanya Super Admin yang dapat memberikan role Super Admin.');
         }
 
@@ -176,7 +174,7 @@ class UserManagementService
 
     private function protectSuperAdminTarget(User $target, User $actor): void
     {
-        if ($target->isSuperAdmin() && !$actor->isSuperAdmin()) {
+        if ($target->isSuperAdmin() && ! $actor->isSuperAdmin()) {
             throw new AccessDeniedHttpException('Hanya Super Admin yang dapat mengubah akun Super Admin.');
         }
     }
@@ -193,7 +191,7 @@ class UserManagementService
             ->where('user_id', '<>', $target->user_id)
             ->exists();
 
-        if (!$otherExists) {
+        if (! $otherExists) {
             throw ValidationException::withMessages(['status' => 'Akun Super Admin aktif terakhir tidak boleh dinonaktifkan atau kehilangan role Super Admin.']);
         }
     }

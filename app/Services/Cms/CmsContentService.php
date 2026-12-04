@@ -9,6 +9,7 @@ use App\Models\CMS\CmsPage;
 use App\Models\CMS\CmsPartner;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Membaca konten CMS untuk website publik (company profile).
@@ -32,29 +33,30 @@ use Illuminate\Support\Facades\DB;
 class CmsContentService
 {
     public const SLUG_KEYS = [
-        'home'             => 'home',
-        'about-us'         => 'about',
-        'visi-misi'        => 'vm',
-        'produk-layanan'   => 'products',
-        'proyek-terbaru'   => 'projects',
+        'home' => 'home',
+        'about-us' => 'about',
+        'visi-misi' => 'vm',
+        'produk-layanan' => 'products',
+        'proyek-terbaru' => 'projects',
         'sektor-pelanggan' => 'customers',
-        'partner-brand'    => 'partners',
-        'testimoni'        => 'testi',
-        'kontak'           => 'contact',
+        'partner-brand' => 'partners',
+        'testimoni' => 'testi',
+        'kontak' => 'contact',
     ];
 
     public const SECTION_ANCHORS = [
-        'about'     => '#tentang',
-        'vm'        => '#visi',
-        'products'  => '#produk',
-        'projects'  => '#proyek',
+        'about' => '#tentang',
+        'vm' => '#visi',
+        'products' => '#produk',
+        'projects' => '#proyek',
         'customers' => '#pelanggan',
-        'partners'  => '#partner',
-        'testi'     => '#testimoni',
-        'contact'   => '#kontak',
+        'partners' => '#partner',
+        'testi' => '#testimoni',
+        'contact' => '#kontak',
     ];
 
     private ?array $content = null;
+
     private ?array $draftContent = null;
 
     public function all(): array
@@ -76,9 +78,10 @@ class CmsContentService
     {
         $result = $this->build();
 
-        if (!\Illuminate\Support\Facades\Schema::hasTable('cms_page_drafts')) {
+        if (! Schema::hasTable('cms_page_drafts')) {
             // Preview tetap dapat dibuka dengan konten Published/fallback.
             $result['_preview'] = true;
+
             return $result;
         }
 
@@ -88,6 +91,7 @@ class CmsContentService
 
         if ($pages->isEmpty()) {
             $result['_preview'] = true;
+
             return $result;
         }
 
@@ -98,17 +102,17 @@ class CmsContentService
 
         foreach ($pages as $page) {
             $draftRow = $drafts->get($page->page_id);
-            if (!$draftRow) {
+            if (! $draftRow) {
                 continue; // Tidak ada Draft: pertahankan Published/fallback.
             }
 
             $key = self::SLUG_KEYS[$page->slug] ?? null;
-            if (!$key) {
+            if (! $key) {
                 continue;
             }
 
             $draftContent = json_decode($draftRow->content, true);
-            if (!is_array($draftContent)) {
+            if (! is_array($draftContent)) {
                 continue;
             }
 
@@ -131,7 +135,7 @@ class CmsContentService
                 ->map(fn ($row) => [
                     'name' => (string) ($row['partner_name'] ?? ''),
                     'logo' => self::safeAssetUrl($row['logo_url'] ?? ''),
-                    'url'  => self::safeLink($row['website_url'] ?? ''),
+                    'url' => self::safeLink($row['website_url'] ?? ''),
                 ])
                 ->filter(fn ($row) => $row['logo'] !== '')
                 ->values()
@@ -139,6 +143,7 @@ class CmsContentService
         }
 
         $result['_preview'] = true;
+
         return $result;
     }
 
@@ -152,7 +157,7 @@ class CmsContentService
             ->map(fn ($partner) => [
                 'name' => $partner->partner_name,
                 'logo' => self::mediaUrl($partner->media->file_path),
-                'url'  => self::safeLink($partner->website_url),
+                'url' => self::safeLink($partner->website_url),
             ])
             ->values();
     }
@@ -161,12 +166,12 @@ class CmsContentService
     {
         $number = preg_replace('/[\s().-]+/', '', $phone);
 
-        return preg_match('/^\+?[0-9]+$/D', $number) ? 'tel:' . $number : '';
+        return preg_match('/^\+?[0-9]+$/D', $number) ? 'tel:'.$number : '';
     }
 
     public static function emailLink(string $email): string
     {
-        return filter_var($email, FILTER_VALIDATE_EMAIL) ? 'mailto:' . $email : '';
+        return filter_var($email, FILTER_VALIDATE_EMAIL) ? 'mailto:'.$email : '';
     }
 
     /** Hanya http(s) yang boleh menjadi tautan keluar; selain itu dikosongkan. */
@@ -187,7 +192,7 @@ class CmsContentService
 
     public static function mediaUrl(?string $path): string
     {
-        if (!$path) {
+        if (! $path) {
             return '';
         }
 
@@ -195,7 +200,7 @@ class CmsContentService
         // (meditech.local / app.meditech.local), bukan APP_URL.
         return str_starts_with($path, 'data:') || str_starts_with($path, 'http')
             ? $path
-            : '/storage/' . ltrim($path, '/');
+            : '/storage/'.ltrim($path, '/');
     }
 
     private function build(): array
@@ -220,7 +225,7 @@ class CmsContentService
             }
         }
 
-        if (!$published) {
+        if (! $published) {
             return $this->withPartnerLogos($result);
         }
 
@@ -243,9 +248,10 @@ class CmsContentService
 
         foreach ($published as $pageId => $key) {
             foreach ($fieldsByPage->get($pageId, collect()) as $field) {
-                if (!empty($field->media_id)) {
+                if (! empty($field->media_id)) {
                     $decoded[$key][$field->field_key] = ['__media' => (int) $field->media_id];
                     $mediaIds[] = (int) $field->media_id;
+
                     continue;
                 }
 
@@ -269,7 +275,7 @@ class CmsContentService
             }
 
             foreach ($itemsByPage->get($pageId, collect()) as $item) {
-                if (!empty($item->media_id)) {
+                if (! empty($item->media_id)) {
                     $mediaIds[] = (int) $item->media_id;
                 }
             }
@@ -288,6 +294,7 @@ class CmsContentService
             foreach ($decoded[$key] ?? [] as $fieldKey => $value) {
                 if (is_array($value) && array_key_exists('__media', $value)) {
                     $content[$fieldKey] = $url($value['__media']);
+
                     continue;
                 }
 
@@ -296,6 +303,7 @@ class CmsContentService
                         if (is_array($row) && array_key_exists('img', $row)) {
                             $row['img'] = is_numeric($row['img']) ? $url($row['img']) : (string) $row['img'];
                         }
+
                         return $row;
                     }, $value));
                 }
@@ -307,7 +315,7 @@ class CmsContentService
             foreach ($itemsByPage->get($pageId, collect())->groupBy('section_key') as $section => $rows) {
                 $content[$section] = $rows->map(function ($item) use ($url) {
                     $payload = json_decode((string) ($item->description ?? ''), true);
-                    if (!is_array($payload)) {
+                    if (! is_array($payload)) {
                         $payload = [
                             'tag' => $item->subtitle ?? '',
                             'title' => $item->title ?? '',
@@ -325,9 +333,10 @@ class CmsContentService
                     }
                     if (array_key_exists('img', $payload) && is_numeric($payload['img'])) {
                         $payload['img'] = $url((int) $payload['img']);
-                    } elseif (!array_key_exists('img', $payload)) {
+                    } elseif (! array_key_exists('img', $payload)) {
                         $payload['img'] = $url($item->media_id);
                     }
+
                     return $payload;
                 })->values()->all();
             }

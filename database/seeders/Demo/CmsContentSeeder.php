@@ -14,7 +14,9 @@ class CmsContentSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $adminId = $this->userId('anaqi@meditech.co.id');
         $now = now();
@@ -70,14 +72,14 @@ class CmsContentSeeder extends Seeder
 
         $mediaIds = [];
         foreach ($mediaData as $media) {
-            $source = $assetDir . DIRECTORY_SEPARATOR . $media['file_name'];
-            if (!is_file($source)) {
+            $source = $assetDir.DIRECTORY_SEPARATOR.$media['file_name'];
+            if (! is_file($source)) {
                 throw new \RuntimeException("Aset seeder tidak ditemukan: {$source}");
             }
 
             $binary = file_get_contents($source);
             $info = getimagesizefromstring($binary);
-            $filePath = 'cms/' . $media['file_name'];
+            $filePath = 'cms/'.$media['file_name'];
             Storage::disk('public')->put($filePath, $binary);
 
             $data = [
@@ -327,19 +329,19 @@ class CmsContentSeeder extends Seeder
             // Logo disimpan sebagai berkas SVG (kolom file_path hanya 500 karakter,
             // sehingga data-URI tidak muat).
             $slug = Str::slug($partner['name']);
-            $logoPath = 'cms/partners/' . $slug . '-logo.svg';
+            $logoPath = 'cms/partners/'.$slug.'-logo.svg';
             Storage::disk('public')->put($logoPath,
-                '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60">' .
-                '<rect width="200" height="60" rx="8" fill="' . $partner['color'] . '"/>' .
-                '<text x="100" y="38" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="white" text-anchor="middle">' . e($partner['name']) . '</text>' .
+                '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60">'.
+                '<rect width="200" height="60" rx="8" fill="'.$partner['color'].'"/>'.
+                '<text x="100" y="38" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="white" text-anchor="middle">'.e($partner['name']).'</text>'.
                 '</svg>'
             );
 
             $logoData = [
-                'file_name' => $slug . '-logo.svg',
+                'file_name' => $slug.'-logo.svg',
                 'file_path' => $logoPath,
                 'media_type' => 'image/svg+xml',
-                'alt_text' => 'Logo ' . $partner['name'],
+                'alt_text' => 'Logo '.$partner['name'],
                 'file_size_kb' => 1,
                 'width_px' => 200,
                 'height_px' => 60,
@@ -362,7 +364,7 @@ class CmsContentSeeder extends Seeder
                 [
                     'media_id' => $mediaId,
                     'category_id' => null,
-                    'website_url' => 'https://' . strtolower($partner['name']) . '.com',
+                    'website_url' => 'https://'.strtolower($partner['name']).'.com',
                     'display_order' => $index + 1,
                     'is_active' => true,
                     'deleted_at' => null,

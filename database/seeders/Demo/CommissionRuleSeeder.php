@@ -12,7 +12,9 @@ class CommissionRuleSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $creatorId = $this->userId('mirachel@meditech.co.id');
         $rules = [

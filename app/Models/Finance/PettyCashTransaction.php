@@ -4,7 +4,6 @@ namespace App\Models\Finance;
 
 use App\Enums\PettyCashStatus;
 use App\Enums\PettyCashType;
-use App\Models\Finance\BankAccount;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -92,8 +91,8 @@ class PettyCashTransaction extends Model
 
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        if (!empty($filters['search'])) {
-            $search = '%' . $filters['search'] . '%';
+        if (! empty($filters['search'])) {
+            $search = '%'.$filters['search'].'%';
             $query->where(function (Builder $q) use ($search) {
                 $q->where('transaction_number', 'like', $search)
                     ->orWhere('description', 'like', $search)
@@ -101,24 +100,24 @@ class PettyCashTransaction extends Model
             });
         }
 
-        if (!empty($filters['type'])) {
+        if (! empty($filters['type'])) {
             $query->where('transaction_type', $filters['type']);
         }
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
-        if (!empty($filters['month'])) {
+        if (! empty($filters['month'])) {
             $query->whereYear('transaction_date', substr($filters['month'], 0, 4))
                 ->whereMonth('transaction_date', substr($filters['month'], 5, 2));
         }
 
-        if (!empty($filters['date_from'])) {
+        if (! empty($filters['date_from'])) {
             $query->whereDate('transaction_date', '>=', $filters['date_from']);
         }
 
-        if (!empty($filters['date_to'])) {
+        if (! empty($filters['date_to'])) {
             $query->whereDate('transaction_date', '<=', $filters['date_to']);
         }
 

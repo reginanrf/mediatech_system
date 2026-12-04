@@ -170,3 +170,11 @@
 @push('scripts')
     @include('inventory.partials.scripts')
 @endpush
+
+@if(request('action') === 'goods-out')
+    @push('scripts')
+    <script>
+        window.addEventListener('load', () => document.querySelector('[data-open-dialog="goods-out-dialog"]')?.click());
+    </script>
+    @endpush
+@endif

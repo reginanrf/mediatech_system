@@ -21,7 +21,6 @@ class QuotationService
 {
     public function __construct(private readonly AuditLogService $audit) {}
 
-
     /**
      * Menjalankan proses dengan MySQL/MariaDB Named Lock.
      * Lock dan transaksi menggunakan koneksi database yang sama.
@@ -30,7 +29,12 @@ class QuotationService
     {
         $connection = DB::connection();
 
-        // Modul Sales hanya mendukung MySQL/MariaDB karena membutuhkan GET_LOCK().
+        // A private in-memory SQLite database cannot have a competing connection.
+        if ($connection->getDriverName() === 'sqlite' && $connection->getDatabaseName() === ':memory:') {
+            return $callback();
+        }
+
+        // Persistent databases use a session-scoped advisory lock.
         if ($connection->getDriverName() !== 'mysql') {
             throw new \RuntimeException(
                 'QuotationService membutuhkan koneksi MySQL/MariaDB. SQLite dan driver lain tidak didukung.'
@@ -71,11 +75,10 @@ class QuotationService
         }
     }
 
-
     public function create(array $data, User $actor): Quotation
-{
-    return $this->withDocumentLock(
-            'meditech_qt_' . now()->format('Y'),
+    {
+        return $this->withDocumentLock(
+            'meditech_qt_'.now()->format('Y'),
             function () use ($data, $actor) {
                 return DB::transaction(function () use ($data, $actor) {
 
@@ -87,7 +90,7 @@ class QuotationService
                     | hanya jika quotation sumber berstatus Rejected dan masih aktif.
                     | Record quotation sebelumnya tidak diubah.
                     */
-                    if (!empty($data['created_from_quotation_id'])) {
+                    if (! empty($data['created_from_quotation_id'])) {
                         $sourceQuotation = Quotation::whereKey(
                             $data['created_from_quotation_id']
                         )
@@ -96,12 +99,11 @@ class QuotationService
                             ->first();
 
                         if (
-                            !$sourceQuotation ||
+                            ! $sourceQuotation ||
                             $sourceQuotation->status !== 'Rejected'
                         ) {
                             throw ValidationException::withMessages([
-                                'created_from_quotation_id' =>
-                                    'Quotation sumber harus berstatus Rejected dan masih aktif.',
+                                'created_from_quotation_id' => 'Quotation sumber harus berstatus Rejected dan masih aktif.',
                             ]);
                         }
                     }
@@ -122,8 +124,7 @@ class QuotationService
                             'customer_id' => $customer->customer_id,
                             'created_by' => $actor->user_id,
                             'salesperson_user_id' => $actor->user_id,
-                            'created_from_quotation_id' =>
-                                $data['created_from_quotation_id'] ?? null,
+                            'created_from_quotation_id' => $data['created_from_quotation_id'] ?? null,
                             'quotation_date' => $data['quotation_date'],
                             'valid_until' => $data['valid_until'],
                             'notes' => $data['notes'] ?? null,
@@ -159,32 +160,36 @@ class QuotationService
         );
     }
 
-
     public function updateDraft(Quotation $quotation, array $data, User $actor): Quotation
     {
         return DB::transaction(function () use ($quotation, $data, $actor) {
             $q = Quotation::whereKey($quotation->quotation_id)->lockForUpdate()->firstOrFail();
-            if ($q->status !== 'Draft' || $q->deleted_at) throw ValidationException::withMessages(['quotation'=>'Hanya Draft aktif yang dapat diedit.']);
+            if ($q->status !== 'Draft' || $q->deleted_at) {
+                throw ValidationException::withMessages(['quotation' => 'Hanya Draft aktif yang dapat diedit.']);
+            }
             $old = $q->toArray();
             $customer = Customer::active()->whereKey($data['customer_id'])->firstOrFail();
             $previousCatalogItems = $q->items()->whereNotNull('product_id')->get()->keyBy('product_id');
             $items = $this->prepareItems($data['items'], $previousCatalogItems->all());
-            $totals = $this->totals($items, $this->quotationTaxRate());
+            $totals = $this->totals($items, (string) $q->tax_rate);
             $q->fill(array_merge($this->headerSnapshot($customer, $data), $totals, [
-                'customer_id'=>$customer->customer_id, 'quotation_date'=>$data['quotation_date'], 'valid_until'=>$data['valid_until'], 'notes'=>$data['notes'] ?? null,
+                'customer_id' => $customer->customer_id, 'quotation_date' => $data['quotation_date'], 'valid_until' => $data['valid_until'], 'notes' => $data['notes'] ?? null,
             ]))->save();
             $q->items()->delete();
             $q->items()->createMany($items);
             $this->audit->record($actor, 'UPDATE_QUOTATION', 'QUOTATIONS', $q->quotation_id, 'Draft quotation diperbarui.', $old, $q->fresh()->toArray());
-            return $q->fresh('items','customer');
+
+            return $q->fresh('items', 'customer');
         });
     }
 
     public function submit(Quotation $quotation, User $actor): void
     {
         DB::transaction(function () use ($quotation, $actor) {
-            $q=Quotation::whereKey($quotation->quotation_id)->lockForUpdate()->firstOrFail();
-            if ($q->status !== 'Draft' || $q->deleted_at) throw ValidationException::withMessages(['quotation'=>'Hanya Draft aktif yang dapat diajukan.']);
+            $q = Quotation::whereKey($quotation->quotation_id)->lockForUpdate()->firstOrFail();
+            if ($q->status !== 'Draft' || $q->deleted_at) {
+                throw ValidationException::withMessages(['quotation' => 'Hanya Draft aktif yang dapat diajukan.']);
+            }
             $this->changeStatus($q, 'Pending Approval', $actor, 'Quotation diajukan untuk persetujuan.');
         });
     }
@@ -208,7 +213,7 @@ class QuotationService
                 ]);
             }
 
-            if (!in_array($decision, ['Approved', 'Rejected'], true)) {
+            if (! in_array($decision, ['Approved', 'Rejected'], true)) {
                 throw ValidationException::withMessages([
                     'decision' => 'Keputusan tidak valid.',
                 ]);
@@ -230,7 +235,7 @@ class QuotationService
                 $decision === 'Approved' ? 'APPROVE_QUOTATION' : 'REJECT_QUOTATION',
                 'QUOTATIONS',
                 $q->quotation_id,
-                'Quotation ' . $decision . '.',
+                'Quotation '.$decision.'.',
                 ['status' => $oldStatus],
                 ['status' => $decision],
                 $reason
@@ -238,14 +243,13 @@ class QuotationService
         });
     }
 
-
     public function convertToSalesOrder(
         Quotation $quotation,
         array $data,
         User $actor
     ): SalesOrder {
         return $this->withDocumentLock(
-            'meditech_so_' . now()->format('Y'),
+            'meditech_so_'.now()->format('Y'),
             function () use ($quotation, $data, $actor) {
 
                 return DB::transaction(function () use (
@@ -265,8 +269,7 @@ class QuotationService
                         $q->deleted_at
                     ) {
                         throw ValidationException::withMessages([
-                            'quotation' =>
-                                'Hanya quotation Approved aktif yang dapat dikonversi.',
+                            'quotation' => 'Hanya quotation Approved aktif yang dapat dikonversi.',
                         ]);
                     }
 
@@ -276,8 +279,7 @@ class QuotationService
                             ->exists()
                     ) {
                         throw ValidationException::withMessages([
-                            'quotation' =>
-                                'Quotation ini sudah memiliki Sales Order.',
+                            'quotation' => 'Quotation ini sudah memiliki Sales Order.',
                         ]);
                     }
 
@@ -300,37 +302,28 @@ class QuotationService
                         'salesperson_user_id' => $q->salesperson_user_id,
 
                         'reference_number' => $q->quotation_number,
-                        'sales_name_snapshot' =>
-                            $q->salesperson?->name ?? $actor->name,
+                        'sales_name_snapshot' => $q->salesperson?->name ?? $actor->name,
 
-                        'sold_to_name_snapshot' =>
-                            $q->bill_to_name_snapshot,
+                        'sold_to_name_snapshot' => $q->bill_to_name_snapshot,
 
-                        'sold_to_address_snapshot' =>
-                            $q->bill_to_address_snapshot ?? '',
+                        'sold_to_address_snapshot' => $q->bill_to_address_snapshot ?? '',
 
-                        'ship_to_name_snapshot' =>
-                            $data['ship_to_name'] ?? $q->bill_to_name_snapshot,
+                        'ship_to_name_snapshot' => $data['ship_to_name'] ?? $q->bill_to_name_snapshot,
 
-                        'ship_to_address_snapshot' =>
-                            $data['ship_to_address']
+                        'ship_to_address_snapshot' => $data['ship_to_address']
                             ?? $q->bill_to_address_snapshot,
 
-                        'contact_phone_snapshot' =>
-                            $q->contact_phone_snapshot,
+                        'contact_phone_snapshot' => $q->contact_phone_snapshot,
 
-                        'attention_snapshot' =>
-                            $q->attention_snapshot,
+                        'attention_snapshot' => $q->attention_snapshot,
 
-                        'payment_terms_snapshot' =>
-                            $q->payment_terms_snapshot,
+                        'payment_terms_snapshot' => $q->payment_terms_snapshot,
 
                         'order_date' => $data['order_date'],
                         'delivery_date' => $data['delivery_date'],
                         'shipment_method' => $data['shipment_method'],
 
-                        'peripheral_notes' =>
-                            $data['peripheral_notes'] ?? ($q->notes ?? ''),
+                        'peripheral_notes' => $data['peripheral_notes'] ?? ($q->notes ?? ''),
 
                         'subtotal' => $q->subtotal,
                         'discount_amount' => $q->discount_amount,
@@ -376,7 +369,7 @@ class QuotationService
                         'CONVERT_QUOTATION_TO_SO',
                         'QUOTATIONS',
                         $q->quotation_id,
-                        'Quotation dikonversi menjadi ' . $so->so_number,
+                        'Quotation dikonversi menjadi '.$so->so_number,
                         [],
                         [
                             'sales_order_id' => $so->sales_order_id,
@@ -417,7 +410,7 @@ class QuotationService
             }
 
             $metadata = ['deleted_by' => $actor->user_id, 'deletion_reason' => $reason];
-            if (!$q->forceFill($metadata)->save() || !$q->delete()) {
+            if (! $q->forceFill($metadata)->save() || ! $q->delete()) {
                 throw ValidationException::withMessages(['quotation' => 'Quotation gagal dipindahkan ke Sampah.']);
             }
 
@@ -441,7 +434,7 @@ class QuotationService
         DB::transaction(function () use ($quotation, $actor) {
             $q = Quotation::withTrashed()->whereKey($quotation->quotation_id)->lockForUpdate()->firstOrFail();
 
-            if ($q->status !== 'Draft' || !$q->trashed()) {
+            if ($q->status !== 'Draft' || ! $q->trashed()) {
                 throw ValidationException::withMessages([
                     'quotation' => 'Hanya Draft di Sampah yang dapat dipulihkan.',
                 ]);
@@ -454,7 +447,7 @@ class QuotationService
             ];
 
             $metadata = ['deleted_by' => null, 'deletion_reason' => null];
-            if (!$q->forceFill($metadata)->restore()) {
+            if (! $q->forceFill($metadata)->restore()) {
                 throw ValidationException::withMessages(['quotation' => 'Quotation gagal dipulihkan.']);
             }
 
@@ -471,19 +464,21 @@ class QuotationService
         });
     }
 
-
-    private function headerSnapshot(Customer $customer,array $data): array { return [
-        'bill_to_name_snapshot'=>$customer->name,'bill_to_address_snapshot'=>$customer->address,
-        'contact_phone_snapshot'=>$customer->phone,'attention_snapshot'=>$data['attention'] ?? $customer->name,
-        'payment_terms_snapshot'=>$data['payment_terms'],
-    ]; }
+    private function headerSnapshot(Customer $customer, array $data): array
+    {
+        return [
+            'bill_to_name_snapshot' => $customer->name, 'bill_to_address_snapshot' => $customer->address,
+            'contact_phone_snapshot' => $customer->phone, 'attention_snapshot' => $data['attention'] ?? $customer->name,
+            'payment_terms_snapshot' => $data['payment_terms'],
+        ];
+    }
 
     public function quotationTaxRate(): string
     {
         $configured = DB::table('company_document_settings')->where('document_type', 'quotation')
             ->where('is_active', true)->value('default_tax_rate');
 
-        $rate = $this->normalizeDecimal($configured ?? '11.0000', 7, 4, 'tax_rate', 'Tarif PPN Quotation tidak valid.');
+        $rate = $this->normalizeDecimal((string) ($configured ?? '12.0000'), 7, 4, 'tax_rate', 'Tarif PPN Quotation tidak valid.');
         if (BigDecimal::of($rate)->isNegative() || BigDecimal::of($rate)->isGreaterThan(100)) {
             throw ValidationException::withMessages(['tax_rate' => 'Tarif PPN Quotation harus berada di antara 0 dan 100 persen.']);
         }
@@ -525,7 +520,7 @@ class QuotationService
         string $errorKey,
         string $errorMessage
     ): string {
-        if (!is_string($value) && !is_int($value)) {
+        if (! is_string($value) && ! is_int($value)) {
             throw ValidationException::withMessages([
                 $errorKey => $errorMessage,
             ]);
@@ -533,7 +528,7 @@ class QuotationService
 
         $value = trim((string) $value);
 
-        if (!preg_match('/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/D', $value)) {
+        if (! preg_match('/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/D', $value)) {
             throw ValidationException::withMessages([
                 $errorKey => $errorMessage,
             ]);
@@ -559,9 +554,9 @@ class QuotationService
 
         $isZero = $integer === '0' && trim($fraction, '0') === '';
 
-        $sign = $negative && !$isZero ? '-' : '';
+        $sign = $negative && ! $isZero ? '-' : '';
 
-        return $sign . $integer . ($scale === 0 ? '' : '.' . $fraction);
+        return $sign.$integer.($scale === 0 ? '' : '.'.$fraction);
     }
 
     /** @param array<int, QuotationItem> $previousCatalogItems */
@@ -577,7 +572,7 @@ class QuotationService
             $key = "items.{$index}";
             $quantity = $this->normalizeDecimal($row['quantity'] ?? null, 18, 0, "{$key}.quantity", 'Kuantitas harus berupa bilangan bulat positif.');
             $price = $row['unit_price'] ?? null;
-            if (!is_string($price)) {
+            if (! is_string($price)) {
                 throw ValidationException::withMessages(["{$key}.unit_price" => 'Harga satuan harus dikirim sebagai teks desimal.']);
             }
             $unitPrice = $this->normalizeDecimal($price, 18, 2, "{$key}.unit_price", 'Harga satuan harus berupa angka dengan maksimal 16 digit sebelum titik dan 2 setelah titik.');
@@ -597,7 +592,7 @@ class QuotationService
                     throw ValidationException::withMessages(["{$key}.product_id" => 'Item manual tidak memiliki Product ID.']);
                 }
                 $kind = $row['kind'] ?? null;
-                if (!in_array($kind, ['Barang', 'Jasa'], true)) {
+                if (! in_array($kind, ['Barang', 'Jasa'], true)) {
                     throw ValidationException::withMessages(["{$key}.kind" => 'Pilih jenis Barang atau Jasa.']);
                 }
                 $name = $this->manualText($row['name'] ?? null, "{$key}.name");
@@ -607,13 +602,13 @@ class QuotationService
                 $product = (is_int($id) || is_string($id))
                     ? Product::active()->whereKey($id)->first()
                     : null;
-                if (!$product || isset($seenProductIds[$product->product_id])) {
+                if (! $product || isset($seenProductIds[$product->product_id])) {
                     throw ValidationException::withMessages(["{$key}.product_id" => 'Pilih produk katalog aktif yang belum dipakai pada baris lain.']);
                 }
                 $productId = $product->product_id;
                 $seenProductIds[$productId] = true;
                 $previous = $previousCatalogItems[$productId] ?? null;
-                $kind = $previous?->item_kind_snapshot ?? match (strtolower(trim($product->product_type))) {
+                $kind = $previous?->item_kind_snapshot ?? match (strtolower(trim($product->product_type->value))) {
                     'barang' => 'Barang',
                     'jasa' => 'Jasa',
                     default => throw ValidationException::withMessages(["{$key}.product_id" => 'Jenis produk katalog harus Barang atau Jasa.']),
@@ -646,13 +641,12 @@ class QuotationService
 
     private function manualText(mixed $value, string $key): string
     {
-        if (!is_string($value) || trim($value) === '' || mb_strlen(trim($value)) > 191) {
+        if (! is_string($value) || trim($value) === '' || mb_strlen(trim($value)) > 191) {
             throw ValidationException::withMessages([$key => 'Nama dan satuan item manual wajib diisi (maksimal 191 karakter).']);
         }
 
         return trim($value);
     }
-
 
     /**
      * Generate nomor Quotation berikutnya.
@@ -662,13 +656,13 @@ class QuotationService
      */
     private function nextNumber(): string
     {
-        $prefix = 'QT-' . now()->format('Y') . '-';
+        $prefix = 'QT-'.now()->format('Y').'-';
 
         // A number stays reserved even while its quotation is in Trash.
         $last = Quotation::withTrashed()->where(
             'quotation_number',
             'like',
-            $prefix . '%'
+            $prefix.'%'
         )
             ->orderByRaw(
                 'CAST(SUBSTRING(quotation_number, ?) AS UNSIGNED) DESC',
@@ -680,7 +674,7 @@ class QuotationService
             ? (int) substr($last, strlen($prefix))
             : 0) + 1;
 
-        return $prefix . str_pad(
+        return $prefix.str_pad(
             (string) $next,
             4,
             '0',
@@ -696,12 +690,12 @@ class QuotationService
      */
     private function nextSoNumber(): string
     {
-        $prefix = 'SO-' . now()->format('Y') . '-';
+        $prefix = 'SO-'.now()->format('Y').'-';
 
         $last = SalesOrder::where(
             'so_number',
             'like',
-            $prefix . '%'
+            $prefix.'%'
         )
             ->orderByRaw(
                 'CAST(SUBSTRING(so_number, ?) AS UNSIGNED) DESC',
@@ -713,13 +707,14 @@ class QuotationService
             ? (int) substr($last, strlen($prefix))
             : 0) + 1;
 
-        return $prefix . str_pad(
+        return $prefix.str_pad(
             (string) $next,
             4,
             '0',
             STR_PAD_LEFT
         );
     }
+
     private function changeStatus(Quotation $q, string $status, User $actor, ?string $reason): void
     {
         $oldStatus = $q->status;

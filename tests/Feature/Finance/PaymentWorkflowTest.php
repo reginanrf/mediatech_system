@@ -29,7 +29,7 @@ class PaymentWorkflowTest extends TestCase
     private function createUserWithRole(string $email, string $roleName): User
     {
         $userId = DB::table('users')->insertGetId([
-            'name' => 'Test ' . $roleName,
+            'name' => 'Test '.$roleName,
             'email' => $email,
             'password' => Hash::make('password'),
             'is_active' => true,
@@ -51,8 +51,8 @@ class PaymentWorkflowTest extends TestCase
 
     public function test_guest_cannot_access_payments(): void
     {
-        $this->get(self::INTERNAL_HOST . '/payments')
-            ->assertRedirect(self::INTERNAL_HOST . '/login');
+        $this->get(self::INTERNAL_HOST.'/payments')
+            ->assertRedirect(self::INTERNAL_HOST.'/login');
     }
 
     public function test_finance_role_can_open_payment_index(): void
@@ -60,7 +60,7 @@ class PaymentWorkflowTest extends TestCase
         $user = $this->createUserWithRole('payment-finance@test.local', 'Finance');
 
         $this->actingAs($user)
-            ->get(self::INTERNAL_HOST . '/payments')
+            ->get(self::INTERNAL_HOST.'/payments')
             ->assertOk()
             ->assertSee('Payment')
             ->assertSee('Ekspor Excel/CSV');
@@ -70,7 +70,7 @@ class PaymentWorkflowTest extends TestCase
     {
         $user = $this->createUserWithRole('payment-export@test.local', 'Finance');
 
-        $response = $this->actingAs($user)->get(self::INTERNAL_HOST . '/payments/export');
+        $response = $this->actingAs($user)->get(self::INTERNAL_HOST.'/payments/export');
 
         $response->assertOk();
         $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
@@ -82,7 +82,7 @@ class PaymentWorkflowTest extends TestCase
         $user = $this->createUserWithRole('payment-sales@test.local', 'Sales');
 
         $this->actingAs($user)
-            ->get(self::INTERNAL_HOST . '/payments')
+            ->get(self::INTERNAL_HOST.'/payments')
             ->assertForbidden();
     }
 }

@@ -35,7 +35,7 @@ class SalesOrderSupportTest extends TestCase
 
     public function test_remaining_quantity_never_negative(): void
     {
-        $item = new SalesOrderItem();
+        $item = new SalesOrderItem;
         $item->setRawAttributes(['quantity_ordered' => '10.000', 'quantity_delivered' => '4.000']);
         $this->assertSame('6.000', $item->remainingQuantity());
 

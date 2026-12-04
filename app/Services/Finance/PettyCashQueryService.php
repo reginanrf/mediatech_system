@@ -16,12 +16,12 @@ class PettyCashQueryService
     public function normalizedFilters(array $filters): array
     {
         $perPage = (int) ($filters['per_page'] ?? 10);
-        if (!in_array($perPage, self::VALID_PER_PAGE, true)) {
+        if (! in_array($perPage, self::VALID_PER_PAGE, true)) {
             $perPage = 10;
         }
 
         $month = $filters['month'] ?? null;
-        if ($month !== null && !preg_match('/^\d{4}-\d{2}$/', (string) $month)) {
+        if ($month !== null && ! preg_match('/^\d{4}-\d{2}$/', (string) $month)) {
             $month = null;
         }
 

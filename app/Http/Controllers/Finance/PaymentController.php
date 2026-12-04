@@ -18,9 +18,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PaymentController extends Controller
 {
-    public function __construct(private readonly PaymentQueryService $paymentQuery)
-    {
-    }
+    public function __construct(private readonly PaymentQueryService $paymentQuery) {}
 
     public function index(Request $request): View
     {
@@ -52,7 +50,7 @@ class PaymentController extends Controller
 
         return redirect()
             ->route('payments.show', $payment)
-            ->with('success', $payment->payment_number . ' berhasil dicatat dan menunggu validasi.');
+            ->with('success', $payment->payment_number.' berhasil dicatat dan menunggu validasi.');
     }
 
     public function show(Payment $payment): View
@@ -81,7 +79,7 @@ class PaymentController extends Controller
 
         return redirect()
             ->route('payments.index')
-            ->with('success', $validatedPayment->payment_number . ' berhasil divalidasi. Cash In telah dicatat otomatis.');
+            ->with('success', $validatedPayment->payment_number.' berhasil divalidasi. Cash In telah dicatat otomatis.');
     }
 
     public function showAttachment(Payment $payment, PaymentAttachment $attachment)
@@ -109,7 +107,7 @@ class PaymentController extends Controller
 
         $filters = $request->only(['search', 'status']);
         $query = $this->paymentQuery->exportRows($filters);
-        $filename = 'payments-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'payments-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($query) {
             $output = fopen('php://output', 'w');

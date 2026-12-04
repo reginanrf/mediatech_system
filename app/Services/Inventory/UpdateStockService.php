@@ -35,7 +35,7 @@ class UpdateStockService
         $stockProductIds = array_unique($stockProductIds ?? $productIds);
         $selected = $products->only($stockProductIds);
         if ($products->count() !== count($productIds) || $selected->count() !== count($stockProductIds)
-            || $selected->contains(fn ($p) => ! $p->is_active || $p->deleted_at || $p->product_type !== 'Barang')) {
+            || $selected->contains(fn ($p) => ! $p->is_active || $p->deleted_at || ! $p->product_type->tracksStock())) {
             throw ValidationException::withMessages(['product_id' => 'Barang tidak ditemukan, tidak aktif, atau bukan produk stok.']);
         }
         if ($warehouses->count() !== count($warehouseIds) || $warehouses->contains(fn ($w) => ! $w->is_active || $w->deleted_at)) {

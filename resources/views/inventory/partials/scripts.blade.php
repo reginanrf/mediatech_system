@@ -352,6 +352,8 @@ function initializeInventory(root, initial) {
             quantity.disabled = !checkbox.checked;
             quantity.max = limit;
             if (rebuildSerials) {
+                const sources = (stock?.sources ?? []).map(source => new Option(source.receipt_number + ' (' + formatQuantity(source.available) + ')', source.receipt_item_id));
+                row.querySelector('[data-receipt-source]').replaceChildren(new Option('Stok bebas', ''), ...sources);
                 quantity.value = !validQuantity(quantity.value) || quantityUnits(quantity.value) > quantityUnits(limit) ? limit : quantity.value;
                 serialList.replaceChildren(...(stock?.serials ?? []).map((s) => {
                     const option = setFields(clone('inventory-serial-option'), { number: s.number });
@@ -456,6 +458,7 @@ function initializeInventory(root, initial) {
             }
             const selections = [...find('issue-lines').querySelectorAll('[data-issue-row]')].filter((r) => r.querySelector('[data-issue-include]').checked).map((row) => ({
                 so_item_id: row.dataset.itemId, warehouse_id: row.querySelector('[data-warehouse]').value,
+                source_receipt_item_id: row.querySelector('[data-receipt-source]').value || null,
                 quantity: row.querySelector('[type="number"]').value,
                 serial_ids: checkedSerials(row).map((box) => box.value).sort(),
             }));

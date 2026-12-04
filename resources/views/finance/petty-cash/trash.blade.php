@@ -77,15 +77,19 @@
                             </td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] text-neutral-600">{{ $tx->deleted_at?->format('d M Y H:i') ?? '' }}</td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px]">
-                                <a href="{{ route('petty-cash.restore', $tx->petty_cash_id) }}"
-                                    class="text-[11px] font-semibold text-[#0d21a1] hover:underline">Pulihkan</a>
+                                @can('petty_cash.restore')
+                                <form method="post" action="{{ route('petty-cash.restore', $tx->petty_cash_id) }}">@csrf<button>Pulihkan</button></form>
+                                @endcan
+                                @can('petty_cash.permanent_delete')
                                 <form action="{{ route('petty-cash.permanent-delete', $tx->petty_cash_id) }}" method="POST" class="inline">
                                     @csrf
                                     @method('DELETE')
+                                    <input name="reason" required placeholder="Alasan penghapusan">
                                     <button type="submit"
                                         class="text-[11px] font-semibold text-[#b54740] hover:underline"
                                         onclick="return confirm('Yakin ingin menghapus permanen? Tindakan ini tidak dapat dibatalkan.')">Hapus permanen</button>
                                 </form>
+                                @endcan
                             </td>
                         </tr>
                     @empty

@@ -69,7 +69,7 @@ class SalesOrderController extends Controller
     /** Detail tampil sebagai modal (fragmen HTML). Akses langsung non-AJAX dialihkan ke daftar. */
     public function show(Request $request, SalesOrder $salesOrder): View|RedirectResponse
     {
-        if (!$request->ajax()) {
+        if (! $request->ajax()) {
             return redirect()->route('sales-orders.index');
         }
 

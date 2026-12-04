@@ -1,4 +1,6 @@
-@extends('layouts.app')
+@extends('admin.layouts.layout')
+@section('page_title', 'Quotation')
+@section('page_breadcrumb', 'Sales & finance')
 @use('App\Support\Sales\QuotationFormat')
 @if($quotation->trashed())
     @section('content')

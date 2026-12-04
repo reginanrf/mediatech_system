@@ -12,7 +12,9 @@ class BankAccountSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $accounts = [
             ['account_code' => 'BNK-001', 'bank_name' => 'BCA', 'account_holder' => 'PT Meditech Cipta Inovasi', 'account_number' => '8120552381', 'purpose' => 'Operasional'],

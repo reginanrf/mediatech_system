@@ -11,9 +11,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CashFlowController extends Controller
 {
-    public function __construct(private readonly CashFlowQueryService $cashFlow)
-    {
-    }
+    public function __construct(private readonly CashFlowQueryService $cashFlow) {}
 
     public function index(Request $request): View
     {
@@ -39,12 +37,11 @@ class CashFlowController extends Controller
     }
 
     public function show(CashTransaction $cashTransaction): View
-
     {
-        $cashTransaction->load(["bankAccount", "recordedBy"]);
+        $cashTransaction->load(['bankAccount', 'recordedBy']);
 
-        return view("finance.cash-flow.detail", [
-            "tx" => $cashTransaction,
+        return view('finance.cash-flow.detail', [
+            'tx' => $cashTransaction,
         ]);
     }
 
@@ -60,7 +57,7 @@ class CashFlowController extends Controller
 
         $query = $this->cashFlow->exportRows($filters);
 
-        $filename = 'cash-flow-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'cash-flow-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($query) {
             $output = fopen('php://output', 'w');
@@ -85,13 +82,13 @@ class CashFlowController extends Controller
                 foreach ($rows as $row) {
                     $amount = (float) $row->amount;
                     $prefix = $amount > 0 ? '+' : 'âˆ’';
-                    $formattedAmount = $prefix . ' ' . number_format(abs($amount), 2, ',', '.');
+                    $formattedAmount = $prefix.' '.number_format(abs($amount), 2, ',', '.');
 
                     $ref = '';
                     if ($row->source_type === 'PAYMENT' && $row->payment_id) {
-                        $ref = 'PAY-' . $row->payment_id;
+                        $ref = 'PAY-'.$row->payment_id;
                     } elseif ($row->source_type === 'PETTY_CASH' && $row->petty_cash_id) {
-                        $ref = 'PC-' . $row->petty_cash_id;
+                        $ref = 'PC-'.$row->petty_cash_id;
                     }
 
                     fputcsv($output, [

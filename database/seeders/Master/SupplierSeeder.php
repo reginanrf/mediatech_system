@@ -12,7 +12,9 @@ class SupplierSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $suppliers = [
             ['supplier_code' => 'SUP-0003', 'name' => 'PT Distribusi Komputer Nusantara', 'phone' => '021-5560-3400', 'address' => 'Jakarta Barat'],

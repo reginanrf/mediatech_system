@@ -41,7 +41,7 @@
                 @foreach($catalogProducts as $product)
                     <option value="{{ $product->product_id }}" data-price="{{ $product->selling_price }}"
                         data-unit="{{ $product->unit }}" @selected($productId === (string) $product->product_id)>
-                        {{ $product->sku }} — {{ $product->product_name }} ({{ $product->product_type }})
+                        {{ $product->sku }} — {{ $product->product_name }} ({{ $product->product_type->label() }})
                     </option>
                 @endforeach
             </select>

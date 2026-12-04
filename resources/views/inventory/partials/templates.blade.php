@@ -33,7 +33,7 @@
             </td>
             <td data-available></td>
             <td><x-ui.input type="number" min="1" step="1" required/><span data-qty-max class="mt-1 block text-[11px] text-neutral-500"></span></td>
-            <td><x-ui.select data-warehouse/></td>
+            <td><x-ui.select data-warehouse/><label class="mt-2 block text-xs">Sumber penerimaan<x-ui.select data-receipt-source/></label></td>
         </tr>
     </template>
     <template id="inventory-serial-option">

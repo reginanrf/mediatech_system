@@ -35,6 +35,7 @@ class DynamicPermissionTest extends TestCase
         $this->assertTrue($user->fresh()->can('users.read'));
         $this->assertFalse($user->fresh()->can('users.update'));
     }
+
     public function test_user_assignment_permission_is_separate_from_user_update_permission(): void
     {
         $user = User::query()->create([
@@ -57,5 +58,4 @@ class DynamicPermissionTest extends TestCase
         $this->assertTrue($user->fresh()->can('users.update'));
         $this->assertFalse($user->fresh()->can('users.assign_roles'));
     }
-
 }

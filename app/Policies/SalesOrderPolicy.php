@@ -12,9 +12,28 @@ use App\Models\User;
  */
 class SalesOrderPolicy
 {
-    public function viewAny(User $user): bool { return $user->can('sales_orders.read'); }
-    public function view(User $user, SalesOrder $salesOrder): bool { return $user->can('sales_orders.read'); }
-    public function create(User $user): bool { return $user->can('sales_orders.create'); }
-    public function cancel(User $user, SalesOrder $salesOrder): bool { return $user->can('sales_orders.cancel'); }
-    public function cancelOverride(User $user, SalesOrder $salesOrder): bool { return $user->can('sales_orders.cancel_override'); }
+    public function viewAny(User $user): bool
+    {
+        return $user->can('sales_orders.read');
+    }
+
+    public function view(User $user, SalesOrder $salesOrder): bool
+    {
+        return $user->can('sales_orders.read');
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->can('sales_orders.create');
+    }
+
+    public function cancel(User $user, SalesOrder $salesOrder): bool
+    {
+        return $user->can('sales_orders.cancel');
+    }
+
+    public function cancelOverride(User $user, SalesOrder $salesOrder): bool
+    {
+        return $user->can('sales_orders.cancel_override');
+    }
 }

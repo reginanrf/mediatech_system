@@ -13,7 +13,9 @@ class GoodsOutSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         DB::transaction(fn () => $this->seedIssues());
     }
@@ -33,8 +35,8 @@ class GoodsOutSeeder extends Seeder
                 [
                     'sales_order_id' => $salesOrderId,
                     'created_by' => $warehouseUserId,
-                    'created_at' => $date . ' 15:00:00',
-                    'posted_at' => $date . ' 16:00:00',
+                    'created_at' => $date.' 15:00:00',
+                    'posted_at' => $date.' 16:00:00',
                     'status' => 'Posted',
                     'notes' => $notes,
                     'reversed_by' => null,
@@ -53,7 +55,7 @@ class GoodsOutSeeder extends Seeder
                     ->where('sales_order_id', $salesOrderId)
                     ->where('product_id', $productId)
                     ->first();
-                if (!$soItem) {
+                if (! $soItem) {
                     continue;
                 }
 
@@ -75,7 +77,7 @@ class GoodsOutSeeder extends Seeder
                     'goods_issue_item_id' => $issueItemId,
                     'reversal_of_movement_id' => null,
                     'recorded_by' => $warehouseUserId,
-                    'movement_date' => $date . ' 16:00:00',
+                    'movement_date' => $date.' 16:00:00',
                     'movement_type' => 'GOODS_OUT',
                     'reference_number' => $number,
                     'adjustment_reason' => null,

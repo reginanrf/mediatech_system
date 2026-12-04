@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 class PostGoodsIssueService
 {
-    public function __construct(private UpdateStockService $stock, private AuditLogService $audit, private InventoryDocumentNumberService $numbers) {}
+    public function __construct(private UpdateStockService $stock, private AuditLogService $audit, private InventoryDocumentNumberService $numbers, private ReceiptAllocationService $allocation) {}
 
     private function canonicalItems(array $items): array
     {
@@ -29,7 +29,7 @@ class PostGoodsIssueService
         foreach ($items as $item) {
             $serials = array_map('intval', $item['serial_ids']);
             sort($serials);
-            $canonical[(int) $item['so_item_id']] = [(int) $item['warehouse_id'], (string) BigDecimal::of((string) $item['quantity'])->toScale(3), $serials];
+            $canonical[(int) $item['so_item_id']] = [(int) $item['warehouse_id'], (string) BigDecimal::of((string) $item['quantity'])->toScale(3), $serials, (int) ($item['source_receipt_item_id'] ?? 0)];
         }
         ksort($canonical);
 
@@ -54,7 +54,7 @@ class PostGoodsIssueService
                 $existing = GoodsIssue::query()->with('items.stockMovements')
                     ->where(fn ($q) => $q->where('posting_key', $postingKey)->orWhere('goods_issue_number', $legacyNumber))->first();
                 if ($existing) {
-                    $items = $existing->items->map(fn ($i) => ['so_item_id' => $i->so_item_id, 'warehouse_id' => $i->warehouse_id, 'quantity' => $i->quantity_issued, 'serial_ids' => $i->stockMovements->pluck('serial_id')->filter()->values()->all()])->all();
+                    $items = $existing->items->map(fn ($i) => ['so_item_id' => $i->so_item_id, 'warehouse_id' => $i->warehouse_id, 'quantity' => $i->quantity_issued, 'source_receipt_item_id' => $i->source_receipt_item_id, 'serial_ids' => $i->stockMovements->pluck('serial_id')->filter()->values()->all()])->all();
                     if ((int) $existing->sales_order_id !== (int) $order->getKey() || ($existing->notes ?? '') !== ($data['notes'] ?? '')
                         || $this->canonicalItems($items) !== $this->canonicalItems($data['items'])
                         || $existing->status !== GoodsIssueStatus::Posted || $existing->deleted_at) {
@@ -71,7 +71,7 @@ class PostGoodsIssueService
                 if ($chosen->contains(fn ($line) => ! $orderItems->has($line['so_item_id']))) {
                     throw ValidationException::withMessages(['items' => 'Barang bukan bagian dari Sales Order ini.']);
                 }
-                [$products] = $this->stock->lockMasters($orderItems->pluck('product_id')->all(), $chosen->pluck('warehouse_id')->all(),
+                [$products] = $this->stock->lockMasters($orderItems->pluck('product_id')->filter()->all(), $chosen->pluck('warehouse_id')->all(),
                     $chosen->map(fn ($line) => $orderItems[$line['so_item_id']]->product_id)->all());
                 $serialIds = $chosen->flatMap(fn ($line) => $line['serial_ids'])->all();
                 $serials = ProductSerial::query()->whereKey($serialIds)->orderBy('serial_id')->lockForUpdate()->get()->keyBy('serial_id');
@@ -120,10 +120,15 @@ class PostGoodsIssueService
                 ]);
                 $number = $this->numbers->assign($issue);
                 $deliveredBefore = $orderItems->map->quantity_delivered->all();
+                $issuedByPosition = [];
                 foreach ($data['items'] as $line) {
                     $item = $orderItems[$line['so_item_id']];
                     $qty = (string) BigDecimal::of((string) $line['quantity'])->toScale(3);
+                    $key = $item->product_id.':'.$line['warehouse_id'];
+                    $this->allocation->allocate($item, $line, $stockBefore[$key], $issuedByPosition[$key] ?? BigDecimal::zero());
+                    $issuedByPosition[$key] = ($issuedByPosition[$key] ?? BigDecimal::zero())->plus($qty);
                     $issueItem = $issue->items()->create([
+                        'source_receipt_item_id' => $line['source_receipt_item_id'] ?? null,
                         'so_item_id' => $item->getKey(), 'warehouse_id' => $line['warehouse_id'], 'quantity_issued' => $qty, 'unit' => $item->unit_snapshot,
                     ]);
                     foreach ($line['serial_ids'] as $id) {
@@ -137,7 +142,7 @@ class PostGoodsIssueService
                     }
                     $item->update(['quantity_delivered' => (string) BigDecimal::of($item->quantity_delivered)->plus($qty)]);
                 }
-                $goods = $orderItems->filter(fn ($item) => $products[$item->product_id]->product_type === 'Barang');
+                $goods = $orderItems->filter(fn ($item) => $item->item_kind_snapshot === 'Barang' || ($item->item_kind_snapshot === null && $products->get($item->product_id)?->product_type->tracksStock()));
                 $status = $goods->every(fn ($i) => BigDecimal::of($i->quantity_delivered)->isGreaterThanOrEqualTo($i->quantity_ordered))
                     ? SalesOrderStatus::Completed->value : SalesOrderStatus::Processing->value;
                 $oldStatus = $order->status;

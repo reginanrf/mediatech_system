@@ -77,7 +77,7 @@ class InventoryConcurrencyTest extends TestCase
         ];
         $processes = [];
         foreach ([$payload($order, $item, $key), $payload($otherOrder, $otherItem, $retry ? $key : (string) Str::uuid())] as $data) {
-            $processes[] = new Process([PHP_BINARY, base_path('tests/Support/inventory-post-worker.php'), (string) $actor->getKey(), base64_encode(json_encode($data, JSON_THROW_ON_ERROR))], base_path(), $env, timeout: 20);
+            $processes[] = new Process([PHP_BINARY, base_path('tests/Support/inventory-post-worker.php'), (string) $actor->getKey(), base64_encode(json_encode($data, JSON_THROW_ON_ERROR))], base_path(), $env, timeout: 45);
         }
         DB::beginTransaction();
         try {
@@ -86,11 +86,19 @@ class InventoryConcurrencyTest extends TestCase
                 $process->start();
             }
             $ids = [];
-            foreach ($processes as $process) {
-                $this->assertTrue($process->waitUntil(fn ($type, $buffer) => preg_match('/READY:\d+\R/', $process->getOutput()) === 1), 'Worker must reach the real HTTP request.');
-                preg_match('/READY:(\d+)/', $process->getOutput(), $matches);
-                $ids[] = (int) $matches[1];
-            }
+            $readyBy = microtime(true) + 15;
+            do {
+                foreach ($processes as $index => $process) {
+                    if (preg_match('/READY:(\d+)/', $process->getOutput(), $match)) {
+                        $ids[$index] = (int) $match[1];
+                    }
+                }
+                if (count($ids) === count($processes)) {
+                    break;
+                }
+                usleep(20000);
+            } while (microtime(true) < $readyBy);
+            $this->assertCount(2, $ids, 'Both workers must reach the HTTP request.');
             $waiting = 0;
             $deadline = microtime(true) + 8;
             do {

@@ -14,14 +14,12 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function __construct(private readonly UserManagementService $users)
-    {
-    }
+    public function __construct(private readonly UserManagementService $users) {}
 
     public function index(Request $request): View
     {
         $perPage = (int) $request->query('per_page', 10);
-        if (!in_array($perPage, [5, 10, 25, 50], true)) {
+        if (! in_array($perPage, [5, 10, 25, 50], true)) {
             $perPage = 10;
         }
 
@@ -44,7 +42,7 @@ class UserController extends Controller
     public function export(Request $request)
     {
         $query = $this->filteredUsersQuery($request)->with('roles')->orderBy('name');
-        $filename = 'meditech-user-management-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'meditech-user-management-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($query) {
             $output = fopen('php://output', 'w');
@@ -66,7 +64,8 @@ class UserController extends Controller
                     // Hindari formula injection saat CSV dibuka di spreadsheet.
                     $values = array_map(static function ($value) {
                         $value = (string) $value;
-                        return preg_match('/^\s*[=+@\-]/u', $value) ? "'" . $value : $value;
+
+                        return preg_match('/^\s*[=+@\-]/u', $value) ? "'".$value : $value;
                     }, $values);
 
                     fputcsv($output, $values);
@@ -83,8 +82,8 @@ class UserController extends Controller
 
         if ($search = trim((string) $request->query('search', ''))) {
             $query->where(function ($builder) use ($search) {
-                $builder->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('email', 'like', '%' . $search . '%');
+                $builder->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('email', 'like', '%'.$search.'%');
             });
         }
 
@@ -120,12 +119,14 @@ class UserController extends Controller
     public function show(User $user): View
     {
         $user->load('roles');
+
         return view('admin.users.show', compact('user'));
     }
 
     public function edit(User $user): View
     {
         $user->load('roles');
+
         return view('admin.users.edit', [
             'user' => $user,
             'roles' => $this->availableRoles(),
@@ -155,11 +156,11 @@ class UserController extends Controller
     {
         $query = Role::query()->active()->orderBy('role_name');
 
-        if (!auth()->user()?->isSuperAdmin() || !auth()->user()?->can('users.assign_roles')) {
+        if (! auth()->user()?->isSuperAdmin() || ! auth()->user()?->can('users.assign_roles')) {
             return collect();
         }
 
-        if (!auth()->user()?->isSuperAdmin()) {
+        if (! auth()->user()?->isSuperAdmin()) {
             $query->where('is_system_role', false)->where('is_super_admin', false);
         }
 

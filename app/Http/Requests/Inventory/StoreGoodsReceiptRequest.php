@@ -7,6 +7,14 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreGoodsReceiptRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('serial_text') && is_string($this->input('serial_text'))) {
+            $numbers = preg_split('/\R/', trim($this->input('serial_text')), -1, PREG_SPLIT_NO_EMPTY);
+            $this->merge(['serial_numbers' => array_map('trim', $numbers)]);
+        }
+    }
+
     public function authorize(): bool
     {
         return $this->user()?->can('inventory.create') && $this->user()->can('inventory.post');
@@ -15,6 +23,8 @@ class StoreGoodsReceiptRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'await_serials' => ['sometimes', 'boolean'],
+            'supplier_po_item_id' => ['nullable', 'integer', 'min:1'],
             'product_id' => ['required', 'integer', 'min:1'],
             'warehouse_id' => ['required', 'integer', 'min:1'],
             'request_key' => ['nullable', 'uuid'],

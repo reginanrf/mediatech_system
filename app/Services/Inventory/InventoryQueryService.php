@@ -172,6 +172,7 @@ class InventoryQueryService
         $order = $this->eligibleOrders()->findOrFail($id);
         $items = $order->items()->with('product')->whereColumn('quantity_delivered', '<', 'quantity_ordered')
             ->whereHas('product', fn ($q) => $q->where('product_type', 'Barang'))->orderBy('so_item_id')->get();
+        $sources = app(ReceiptAllocationService::class)->available()->whereIn('r.product_id', $items->pluck('product_id'))->get();
         $warehouseIds = array_column($this->warehouses(), 'warehouse_id');
         $stocks = $this->stockQuery()->whereIn('p.product_id', $items->pluck('product_id'))->whereIn('w.warehouse_id', $warehouseIds)->where('b.qty', '>', 0)->get();
         $serials = ProductSerial::query()->whereIn('product_id', $items->pluck('product_id'))->whereIn('warehouse_id', $warehouseIds)->where('status', ProductSerialStatus::InStock)->orderBy('serial_number')->get();
@@ -182,7 +183,9 @@ class InventoryQueryService
                 'name' => $item->product_name_snapshot, 'unit' => $item->unit_snapshot,
                 'ordered' => $item->quantity_ordered, 'delivered' => $item->quantity_delivered, 'track_serial' => $item->product->track_serial,
                 'stocks' => $stocks->where('product_id', $item->product_id)->map(fn ($s) => [
-                    ...$this->stockRow($s), 'serials' => $serials->where('product_id', $item->product_id)->where('warehouse_id', $s->warehouse_id)
+                    ...$this->stockRow($s), 'sources' => $sources->where('product_id', $item->product_id)->where('warehouse_id', $s->warehouse_id)
+                        ->filter(fn ($source) => (! $source->so_item_id || $source->so_item_id == $item->getKey()) && (! $source->sales_order_id || $source->sales_order_id == $item->sales_order_id))->values()->all(),
+                    'serials' => $serials->where('product_id', $item->product_id)->where('warehouse_id', $s->warehouse_id)
                         ->map(fn ($sn) => ['id' => $sn->getKey(), 'number' => $sn->serial_number])->values()->all(),
                 ])->values()->all(),
             ])->all()];

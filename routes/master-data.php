@@ -26,13 +26,13 @@ Route::prefix('master-data')->name('master-data.')->group(function () {
     ];
 
     foreach ($resources as $uri => [$controller, $parameter]) {
-        Route::prefix($uri)->name($uri . '.')->controller($controller)->group(function () use ($uri, $parameter) {
+        Route::prefix($uri)->name($uri.'.')->controller($controller)->group(function () use ($uri, $parameter) {
             Route::get('/', 'index')->middleware('permission:master_data.read')->name('index');
             Route::get('/create', 'create')->middleware('permission:master_data.create')->name('create');
             Route::post('/', 'store')->middleware('permission:master_data.create')->name('store');
-            Route::get('/{' . $parameter . '}/edit', 'edit')->whereNumber($parameter)
+            Route::get('/{'.$parameter.'}/edit', 'edit')->whereNumber($parameter)
                 ->middleware('permission:master_data.update')->name('edit');
-            Route::put('/{' . $parameter . '}', 'update')->whereNumber($parameter)
+            Route::put('/{'.$parameter.'}', 'update')->whereNumber($parameter)
                 ->middleware('permission:master_data.update')->name('update');
 
             if ($uri === 'products') {
@@ -40,7 +40,7 @@ Route::prefix('master-data')->name('master-data.')->group(function () {
                 Route::patch('/{product}/status', 'toggleStatus')->whereNumber('product')
                     ->middleware('permission:master_data.update')->name('status');
             } else {
-                Route::delete('/{' . $parameter . '}', 'destroy')->whereNumber($parameter)
+                Route::delete('/{'.$parameter.'}', 'destroy')->whereNumber($parameter)
                     ->middleware('permission:master_data.soft_delete')->name('destroy');
             }
         });

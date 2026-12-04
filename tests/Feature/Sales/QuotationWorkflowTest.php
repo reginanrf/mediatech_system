@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Sales;
 
-use Tests\TestCase;
-use Database\Seeders\System\OperationPolicySeeder;
-use App\Models\User;
+use App\Models\Sales\Invoice;
 use App\Models\Sales\Quotation;
 use App\Models\Sales\SalesOrder;
+use App\Models\User;
 use App\Services\Sales\QuotationService;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Database\Seeders\System\OperationPolicySeeder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,15 +17,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
 
 class QuotationWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
     private User $sales;
+
     private User $manager;
 
     private int $customerId;
+
     private int $productId;
 
     private QuotationService $service;
@@ -158,6 +161,7 @@ class QuotationWorkflowTest extends TestCase
     */
 
     private int $salesRoleId;
+
     private int $managerRoleId;
 
     private function createPermissions(): void
@@ -195,6 +199,7 @@ class QuotationWorkflowTest extends TestCase
 
             if ($existing) {
                 $permissionIds[$code] = $existing->permission_id;
+
                 continue;
             }
 
@@ -205,7 +210,7 @@ class QuotationWorkflowTest extends TestCase
                     'permission_code' => $code,
                     'module_code' => $parts[0],
                     'operation_code' => $parts[1],
-                    'description' => 'Testing permission: ' . $code,
+                    'description' => 'Testing permission: '.$code,
                     'is_assignable' => true,
                     'is_destructive_operation' => false,
                     'is_active' => true,
@@ -937,15 +942,15 @@ class QuotationWorkflowTest extends TestCase
 
     public function test_new_draft_uses_default_ppn_when_setting_is_missing_or_inactive(): void
     {
-        $this->assertSame('11.0000', $this->createDraft()->tax_rate);
+        $this->assertSame('12.0000', $this->createDraft()->tax_rate);
         $this->setQuotationTax('50.0000', false);
         $draft = $this->createDraft();
-        $this->assertSame('11.0000', $draft->tax_rate);
-        $this->assertSame('220000.00', $draft->tax_amount);
-        $this->assertSame('2220000.00', $draft->grand_total);
+        $this->assertSame('12.0000', $draft->tax_rate);
+        $this->assertSame('240000.00', $draft->tax_amount);
+        $this->assertSame('2240000.00', $draft->grand_total);
     }
 
-    public function test_edit_draft_applies_zero_ppn_setting_and_leaves_final_snapshots_untouched(): void
+    public function test_edit_draft_preserves_its_ppn_snapshot_when_default_changes(): void
     {
         $draft = $this->createDraft();
         $final = $this->approveQuotation();
@@ -961,8 +966,8 @@ class QuotationWorkflowTest extends TestCase
             'items' => [[...$this->manualServiceLine(), 'quantity' => 2, 'unit_price' => '12.34', 'discount' => '20.00', 'unit_cost_snapshot' => '10.00']],
         ];
         $updated = $this->service->updateDraft($draft, $data, $this->sales);
-        $this->assertSame('0.0000', $updated->tax_rate);
-        $this->assertSame('24.68', $updated->grand_total);
+        $this->assertSame($draft->tax_rate, $updated->tax_rate);
+        $this->assertSame('27.64', $updated->grand_total);
         $this->assertSame('0.00', $updated->discount_amount);
         $this->assertSame('0.00', $updated->other_charges);
         $this->assertSame('0.00', $updated->items->first()->discount);
@@ -983,7 +988,7 @@ class QuotationWorkflowTest extends TestCase
         $draft = $this->createDraft();
         $this->putJson(route('quotations.update', $draft), $data)
             ->assertUnprocessable()->assertJsonValidationErrors($fields);
-        $this->assertSame('11.0000', $draft->fresh()->tax_rate);
+        $this->assertSame('12.0000', $draft->fresh()->tax_rate);
     }
 
     public static function invalidManualLines(): array
@@ -1099,7 +1104,7 @@ class QuotationWorkflowTest extends TestCase
                 'unit_price' => $item->unit_price, 'subtotal' => $item->subtotal,
             ]);
         }
-        $invoice = DB::table('invoices')->where('invoice_id', $invoiceId)->first();
+        $invoice = Invoice::findOrFail($invoiceId);
         $lines = DB::table('invoice_items')->where('invoice_id', $invoiceId)->get();
         $this->assertCount($billedItems->count(), $lines);
         $this->assertSame(

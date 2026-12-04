@@ -10,8 +10,8 @@ use App\Services\Sales\InvoiceQueryService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InvoiceController extends Controller
 {
@@ -20,8 +20,7 @@ class InvoiceController extends Controller
     public function __construct(
         private readonly InvoiceQueryService $invoices,
         private readonly CreateInvoiceService $createInvoice,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): View
     {
@@ -51,17 +50,16 @@ class InvoiceController extends Controller
 
         return redirect()
             ->route('invoices.show', $invoice)
-            ->with('success', 'Invoice ' . $invoice->invoice_number . ' berhasil diterbitkan.');
+            ->with('success', 'Invoice '.$invoice->invoice_number.' berhasil diterbitkan.');
     }
 
-    
     public function show(Invoice $invoice): View
     {
         $this->authorize('view', $invoice);
-        
+
         $invoice->load(['salesOrder', 'createdBy', 'items']);
         $paidAmount = $this->invoices->paidAmount($invoice->invoice_id);
-        
+
         return view('sales.invoices.show', [
             'invoice' => $invoice,
             'payments' => $this->invoices->paymentsForInvoice($invoice->invoice_id),
@@ -84,7 +82,7 @@ class InvoiceController extends Controller
         $invoices = $this->invoices
             ->exportRows($filters);
 
-        $fileName = 'data-invoice-' . now()->format('Y-m-d-His') . '.csv';
+        $fileName = 'data-invoice-'.now()->format('Y-m-d-His').'.csv';
 
         return response()->streamDownload(function () use ($invoices) {
             $handle = fopen('php://output', 'w');

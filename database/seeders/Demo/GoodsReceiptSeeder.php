@@ -19,7 +19,9 @@ class GoodsReceiptSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $supplierId = $this->supplierId('SUP-0003');
         $warehouseOperator = $this->userId('jakoy@meditech.co.id');
@@ -44,7 +46,7 @@ class GoodsReceiptSeeder extends Seeder
                         'received_by' => $warehouseOperator,
                         'receipt_date' => $date,
                         'status' => 'Posted',
-                        'posted_at' => $date . ' 10:00:00',
+                        'posted_at' => $date.' 10:00:00',
                         'notes' => 'Stok awal demo untuk pengujian inventory.',
                         'deleted_at' => null,
                         'deleted_by' => null,
@@ -73,7 +75,7 @@ class GoodsReceiptSeeder extends Seeder
                         'goods_issue_item_id' => null,
                         'reversal_of_movement_id' => null,
                         'recorded_by' => $warehouseOperator,
-                        'movement_date' => $date . ' 10:00:00',
+                        'movement_date' => $date.' 10:00:00',
                         'movement_type' => 'GOODS_IN',
                         'reference_number' => $receiptNumber,
                         'adjustment_reason' => null,
@@ -81,6 +83,7 @@ class GoodsReceiptSeeder extends Seeder
 
                     if ($product->track_serial) {
                         $this->seedSerializedReceipt($product, $warehouseId, $receiptItemId, $receiptNumber, $quantity, $movementValues);
+
                         continue;
                     }
 

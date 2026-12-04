@@ -9,7 +9,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $fractional = DB::table('quotation_items')->whereRaw('quantity <> FLOOR(quantity)')->exists();
+        $whole = DB::getDriverName() === 'sqlite' ? 'CAST(quantity AS INTEGER)' : 'FLOOR(quantity)';
+        $fractional = DB::table('quotation_items')->whereRaw("quantity <> $whole")->exists();
         if ($fractional) {
             throw new RuntimeException('Migrasi dibatalkan: terdapat quantity quotation pecahan. Periksa dan koreksi data tersebut sebelum migrasi.');
         }

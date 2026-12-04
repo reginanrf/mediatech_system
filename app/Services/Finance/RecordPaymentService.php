@@ -19,9 +19,7 @@ use Throwable;
 
 class RecordPaymentService
 {
-    public function __construct(private readonly AuditLogService $auditLog)
-    {
-    }
+    public function __construct(private readonly AuditLogService $auditLog) {}
 
     public function handle(array $data, User $actor): Payment
     {
@@ -50,7 +48,7 @@ class RecordPaymentService
                 if ($amount <= 0 || $amount > $remainingAmount) {
                     throw ValidationException::withMessages([
                         'amount' => 'Nominal pembayaran tidak boleh melebihi sisa tagihan yang masih tersedia ('
-                            . number_format($remainingAmount, 2, ',', '.') . ').',
+                            .number_format($remainingAmount, 2, ',', '.').').',
                     ]);
                 }
 
@@ -62,7 +60,7 @@ class RecordPaymentService
                         ->whereNull('deleted_at')
                         ->exists();
 
-                    if (!$accountExists) {
+                    if (! $accountExists) {
                         throw ValidationException::withMessages([
                             'bank_account_id' => 'Rekening tujuan tidak aktif atau sudah tidak tersedia.',
                         ]);
@@ -71,7 +69,7 @@ class RecordPaymentService
 
                 // Nomor final dibentuk dari payment_id agar tetap unik saat ada request bersamaan.
                 $payment = Payment::query()->create([
-                    'payment_number' => 'TEMP-' . Str::uuid(),
+                    'payment_number' => 'TEMP-'.Str::uuid(),
                     'payment_date' => $data['payment_date'],
                     'amount' => number_format($amount, 2, '.', ''),
                     'payment_method' => $data['payment_method'],
@@ -96,7 +94,7 @@ class RecordPaymentService
                 $proof = $data['proof'] ?? null;
                 if ($proof instanceof UploadedFile) {
                     $path = $proof->store('payment-proofs', 'local');
-                    if (!$path) {
+                    if (! $path) {
                         throw new \RuntimeException('Bukti pembayaran gagal disimpan.');
                     }
 

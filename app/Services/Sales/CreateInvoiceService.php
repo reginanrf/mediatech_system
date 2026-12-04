@@ -11,9 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 class CreateInvoiceService
 {
-    public function __construct(private readonly AuditLogService $auditLog)
-    {
-    }
+    public function __construct(private readonly AuditLogService $auditLog) {}
 
     public function create(array $data, User $actor): Invoice
     {
@@ -23,7 +21,7 @@ class CreateInvoiceService
                 ->lockForUpdate()
                 ->first();
 
-            if (!$salesOrder) {
+            if (! $salesOrder) {
                 throw ValidationException::withMessages([
                     'sales_order_id' => 'Sales Order yang dipilih tidak ditemukan.',
                 ]);
@@ -36,7 +34,7 @@ class CreateInvoiceService
             }
 
             $invoiceType = $data['invoice_type'];
-            if (!in_array($invoiceType, ['Barang keluar', 'Termin'], true)) {
+            if (! in_array($invoiceType, ['Barang keluar', 'Termin'], true)) {
                 throw ValidationException::withMessages([
                     'invoice_type' => 'Tipe invoice tidak valid.',
                 ]);
@@ -194,7 +192,7 @@ class CreateInvoiceService
                 'CREATE_INVOICE',
                 'INVOICES',
                 $invoice->invoice_id,
-                'Invoice diterbitkan dari Sales Order ' . $salesOrder->so_number . '.',
+                'Invoice diterbitkan dari Sales Order '.$salesOrder->so_number.'.',
                 [],
                 [
                     'invoice_number' => $invoice->invoice_number,
@@ -212,22 +210,22 @@ class CreateInvoiceService
     private function nextInvoiceNumber(string $invoiceDate): string
     {
         $year = date('Y', strtotime($invoiceDate));
-        $prefix = 'INV-' . $year . '-';
+        $prefix = 'INV-'.$year.'-';
 
         // invoice_number memiliki unique index. Baris prefix tahun dikunci selama
         // transaksi untuk mengurangi risiko nomor yang sama pada request paralel.
         $existingNumbers = DB::table('invoices')
-            ->where('invoice_number', 'like', $prefix . '%')
+            ->where('invoice_number', 'like', $prefix.'%')
             ->lockForUpdate()
             ->pluck('invoice_number');
 
         $lastNumber = 0;
         foreach ($existingNumbers as $existingNumber) {
-            if (preg_match('/^INV-' . preg_quote($year, '/') . '-(\d+)$/', $existingNumber, $matches)) {
+            if (preg_match('/^INV-'.preg_quote($year, '/').'-(\d+)$/', $existingNumber, $matches)) {
                 $lastNumber = max($lastNumber, (int) $matches[1]);
             }
         }
 
-        return $prefix . str_pad((string) ($lastNumber + 1), 3, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) ($lastNumber + 1), 3, '0', STR_PAD_LEFT);
     }
 }

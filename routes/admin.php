@@ -5,11 +5,6 @@ use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'active'])->group(function () {
-    // Dashboard sementara agar login memiliki tujuan yang valid.
-    // Ganti view ini ketika modul Dashboard utama mulai dikerjakan.
-    Route::view('/dashboard', 'admin.dashboard.index')
-        ->middleware('permission:dashboard.read')->name('dashboard');
-
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/users', [UserController::class, 'index'])
             ->middleware('permission:users.read')->name('users.index');

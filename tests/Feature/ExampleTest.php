@@ -11,8 +11,8 @@ class ExampleTest extends TestCase
 
     public function test_public_homepage_returns_success(): void
     {
-        $response = $this->get("http://meditech.local/");
-        
+        $response = $this->get('http://meditech.local/');
+
         $response->assertOk();
     }
 }

@@ -28,7 +28,7 @@ class CustomerController extends MasterDataController
 
     public function create(): View
     {
-        return $this->formView(new Customer(), ['sectors' => Customer::SECTORS]);
+        return $this->formView(new Customer, ['sectors' => Customer::SECTORS]);
     }
 
     public function store(StoreCustomerRequest $request): RedirectResponse

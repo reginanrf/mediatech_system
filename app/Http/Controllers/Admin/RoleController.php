@@ -14,9 +14,7 @@ use Illuminate\View\View;
 
 class RoleController extends Controller
 {
-    public function __construct(private readonly RoleManagementService $roles)
-    {
-    }
+    public function __construct(private readonly RoleManagementService $roles) {}
 
     public function index(): View
     {
@@ -37,7 +35,7 @@ class RoleController extends Controller
     public function create(): View
     {
         return view('admin.roles.create', [
-            'role' => new Role(),
+            'role' => new Role,
             'permissionGroups' => $this->permissionGroups(),
             'selectedPermissionIds' => [],
         ]);
@@ -53,7 +51,7 @@ class RoleController extends Controller
 
     public function edit(Role $role): View
     {
-        abort_if($role->deleted_at || !$role->is_active, 404);
+        abort_if($role->deleted_at || ! $role->is_active, 404);
         $role->load('permissions');
 
         return view('admin.roles.edit', [
@@ -86,7 +84,7 @@ class RoleController extends Controller
     {
         $query = Permission::query()->where('is_active', true);
 
-        if (!$includePrivileged) {
+        if (! $includePrivileged) {
             $query->where('is_assignable', true);
         }
 
@@ -105,7 +103,7 @@ class RoleController extends Controller
         $orderedGroups = collect();
 
         foreach ($moduleOrder as $moduleCode) {
-            if (!$groups->has($moduleCode)) {
+            if (! $groups->has($moduleCode)) {
                 continue;
             }
 

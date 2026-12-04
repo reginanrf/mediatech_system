@@ -12,9 +12,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class RoleManagementService
 {
-    public function __construct(private readonly AuditLogService $audit)
-    {
-    }
+    public function __construct(private readonly AuditLogService $audit) {}
 
     public function create(array $data, User $actor): Role
     {
@@ -53,7 +51,7 @@ class RoleManagementService
 
         return DB::transaction(function () use ($role, $data, $actor) {
             $role = Role::query()->whereKey($role->role_id)->lockForUpdate()->firstOrFail();
-            if (!$role->is_active || $role->deleted_at) {
+            if (! $role->is_active || $role->deleted_at) {
                 throw ValidationException::withMessages(['role' => 'Role sudah tidak aktif.']);
             }
 
@@ -63,7 +61,7 @@ class RoleManagementService
                 'permission_ids' => $role->permissions()->pluck('permissions.permission_id')->all(),
             ];
 
-            if (!$role->is_system_role) {
+            if (! $role->is_system_role) {
                 $role->role_name = $data['role_name'];
             }
             $role->description = $data['description'];

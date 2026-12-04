@@ -12,7 +12,9 @@ class CustomerSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $customers = [
             ['customer_code' => 'CUS-0007', 'name' => 'SMK Teknologi Nusantara', 'industry_sector' => 'Pendidikan', 'address' => 'Jl. Raya Serpong No. 12, Tangerang Selatan', 'phone' => '021-7560-1100', 'email' => 'sarpras@smktn.sch.id'],

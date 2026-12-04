@@ -24,12 +24,12 @@ class PaymentQueryService
     public function normalizedFilters(array $filters): array
     {
         $perPage = (int) ($filters['per_page'] ?? 10);
-        if (!in_array($perPage, self::VALID_PER_PAGE, true)) {
+        if (! in_array($perPage, self::VALID_PER_PAGE, true)) {
             $perPage = 10;
         }
 
         $status = $filters['status'] ?? null;
-        if ($status !== null && !in_array($status, self::VALID_STATUSES, true)) {
+        if ($status !== null && ! in_array($status, self::VALID_STATUSES, true)) {
             $status = null;
         }
 
@@ -143,7 +143,7 @@ class PaymentQueryService
         $query = Payment::query();
 
         if ($filters['search'] !== '') {
-            $search = '%' . $filters['search'] . '%';
+            $search = '%'.$filters['search'].'%';
 
             $query->where(function (Builder $builder) use ($search) {
                 $builder->where('payments.payment_number', 'like', $search)

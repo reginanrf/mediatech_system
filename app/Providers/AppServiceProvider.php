@@ -2,12 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Finance\Payment;
 use App\Models\Permission;
 use App\Models\Sales\Invoice;
-use App\Policies\InvoicePolicy;
-use App\Models\Finance\Payment;
-use App\Policies\PaymentPolicy;
 use App\Models\User;
+use App\Policies\InvoicePolicy;
+use App\Policies\PaymentPolicy;
 use App\Services\Cms\CmsContentService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -27,16 +27,18 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::define('manage-tax-settings', fn (User $user) => $user->roles()->where('roles.is_active', true)
+            ->whereIn('role_name', ['Manager', 'Director', 'Finance Manager/Director'])->exists());
         Gate::policy(Invoice::class, InvoicePolicy::class);
         Gate::policy(Payment::class, PaymentPolicy::class);
         // Permission dibaca dari database setiap pemeriksaan. Permission baru
         // dapat langsung dipakai tanpa daftar Gate yang ditulis manual.
         Gate::before(function (?User $user, string $ability) {
-            if (!$user) {
+            if (! $user) {
                 return null;
             }
 
-            if (!$user->is_active) {
+            if (! $user->is_active) {
                 return false;
             }
 
@@ -56,8 +58,8 @@ class AppServiceProvider extends ServiceProvider
             $email = Str::transliterate(Str::lower(trim((string) $request->input('email'))));
 
             return [
-                Limit::perMinute(5)->by('login:' . $email . '|' . $request->ip()),
-                Limit::perMinute(30)->by('login-ip:' . $request->ip()),
+                Limit::perMinute(5)->by('login:'.$email.'|'.$request->ip()),
+                Limit::perMinute(30)->by('login-ip:'.$request->ip()),
             ];
         });
 
@@ -65,16 +67,16 @@ class AppServiceProvider extends ServiceProvider
             $email = Str::transliterate(Str::lower(trim((string) $request->input('email'))));
 
             return [
-                Limit::perMinute(3)->by('password-reset:' . $email . '|' . $request->ip()),
-                Limit::perMinute(10)->by('password-reset-ip:' . $request->ip()),
+                Limit::perMinute(3)->by('password-reset:'.$email.'|'.$request->ip()),
+                Limit::perMinute(10)->by('password-reset-ip:'.$request->ip()),
             ];
         });
 
         // Formulir "Hubungi kami" di website publik: batasi per IP agar tidak dibanjiri spam.
         RateLimiter::for('contact', function (Request $request) {
             return [
-                Limit::perMinute(3)->by('contact:' . $request->ip()),
-                Limit::perHour(15)->by('contact-hour:' . $request->ip()),
+                Limit::perMinute(3)->by('contact:'.$request->ip()),
+                Limit::perHour(15)->by('contact-hour:'.$request->ip()),
             ];
         });
 

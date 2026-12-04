@@ -14,7 +14,7 @@ class SuperAdminSeeder extends Seeder
         $password = env('SUPER_ADMIN_PASSWORD');
 
         // Seeder ini opsional. Jika credential belum diatur, akun demo dibuat oleh DemoUserSeeder.
-        if (!$email || !$password) {
+        if (! $email || ! $password) {
             return;
         }
 

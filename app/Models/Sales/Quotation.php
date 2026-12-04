@@ -15,6 +15,7 @@ class Quotation extends Model
     use SoftDeletes;
 
     protected $table = 'quotations';
+
     protected $primaryKey = 'quotation_id';
 
     protected $fillable = [
@@ -36,15 +37,50 @@ class Quotation extends Model
         ];
     }
 
-    public function customer(): BelongsTo { return $this->belongsTo(Customer::class, 'customer_id', 'customer_id'); }
-    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by', 'user_id'); }
-    public function salesperson(): BelongsTo { return $this->belongsTo(User::class, 'salesperson_user_id', 'user_id'); }
-    public function deletedBy(): BelongsTo { return $this->belongsTo(User::class, 'deleted_by', 'user_id'); }
-    public function items(): HasMany { return $this->hasMany(QuotationItem::class, 'quotation_id', 'quotation_id'); }
-    public function createdFrom(): BelongsTo { return $this->belongsTo(self::class, 'created_from_quotation_id', 'quotation_id'); }
-    public function createdQuotations(): HasMany { return $this->hasMany(self::class, 'created_from_quotation_id', 'quotation_id'); }
-    public function salesOrder(): HasOne { return $this->hasOne(SalesOrder::class, 'quotation_id', 'quotation_id'); }
-    public function scopeNotDeleted($query) { return $query->withoutTrashed(); }
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id', 'customer_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by', 'user_id');
+    }
+
+    public function salesperson(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'salesperson_user_id', 'user_id');
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by', 'user_id');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(QuotationItem::class, 'quotation_id', 'quotation_id');
+    }
+
+    public function createdFrom(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'created_from_quotation_id', 'quotation_id');
+    }
+
+    public function createdQuotations(): HasMany
+    {
+        return $this->hasMany(self::class, 'created_from_quotation_id', 'quotation_id');
+    }
+
+    public function salesOrder(): HasOne
+    {
+        return $this->hasOne(SalesOrder::class, 'quotation_id', 'quotation_id');
+    }
+
+    public function scopeNotDeleted($query)
+    {
+        return $query->withoutTrashed();
+    }
 
     public function forceDelete(): bool
     {

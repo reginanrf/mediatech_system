@@ -6,6 +6,8 @@ use App\Enums\GoodsReceiptStatus;
 use App\Enums\ProductSerialStatus;
 use App\Enums\StockMovementType;
 use App\Models\Inventory\GoodsReceipt;
+use App\Models\Inventory\GoodsReceiptItem;
+use App\Models\Inventory\Product;
 use App\Models\Inventory\ProductSerial;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
@@ -33,6 +35,9 @@ class ReceiveGoodsService
         $expected = $data['serial_numbers'];
         sort($expected);
         $fingerprint = hash('sha256', json_encode([(int) $data['product_id'], (int) $data['warehouse_id'], $data['reference'], (string) $quantity, $expected, $data['notes'] ?? ''], JSON_THROW_ON_ERROR));
+        if (isset($data['supplier_po_item_id'])) {
+            $fingerprint = hash('sha256', $fingerprint.':'.$data['supplier_po_item_id']);
+        }
         $key = empty($data['request_key']) ? null : hash('sha256', $actor->getKey().':'.$data['request_key']);
         $requestId = $this->stock->requestId();
         for ($attempt = 0; $attempt < 3; $attempt++) {
@@ -52,7 +57,7 @@ class ReceiveGoodsService
                         if ((! $key || $byKey || ! $existing->posting_key) && $sameInput
                             && (int) $existing->received_by === (int) $actor->getKey()
                             && (int) $existing->warehouse_id === (int) $data['warehouse_id']
-                            && $existing->status === GoodsReceiptStatus::Posted && ! $existing->deleted_at
+                            && ($existing->status === GoodsReceiptStatus::Posted || (! empty($data['await_serials']) && $existing->status === GoodsReceiptStatus::Draft)) && ! $existing->deleted_at
                             && $items->count() === 1 && (int) $items[0]->product_id === (int) $product->getKey()
                             && BigDecimal::of($items[0]->quantity_received)->isEqualTo($quantity)
                             && ($existing->notes ?? '') === ($data['notes'] ?? '')) {
@@ -60,7 +65,34 @@ class ReceiveGoodsService
                         }
                         throw ValidationException::withMessages([$byKey ? 'request_key' : 'reference' => 'Nomor dokumen atau konfirmasi sudah digunakan untuk data yang berbeda.']);
                     }
+                    $line = null;
+                    if (isset($data['supplier_po_item_id'])) {
+                        $id = $data['supplier_po_item_id'];
+                        $parentId = DB::table('supplier_purchase_order_items')->where('id', $id)->value('supplier_po_id');
+                        $po = DB::table('supplier_purchase_orders')->where('id', $parentId)->lockForUpdate()->first();
+                        $line = DB::table('supplier_purchase_order_items')->where('id', $id)->lockForUpdate()->first();
+                        if (! $line || $line->kind !== 'Barang' || ! in_array($po?->status, ['Sent', 'Partially Received'], true)
+                            || $quantity->isGreaterThan($line->quantity - $line->received)) {
+                            throw ValidationException::withMessages(['supplier_po_item_id' => 'Periksa status PO dan sisa jumlah yang dapat diterima.']);
+                        }
+                        if ($line->so_item_id) {
+                            $orderLine = DB::table('sales_order_items')->where('so_item_id', $line->so_item_id)->lockForUpdate()->first();
+                            if ($orderLine->item_kind_snapshot === 'Jasa' || ($orderLine->product_id && $orderLine->product_id != $product->getKey())) {
+                                throw ValidationException::withMessages(['product_id' => 'Produk tidak cocok dengan baris SO.']);
+                            }
+                            if (! $orderLine->product_id) {
+                                DB::table('sales_order_items')->where('so_item_id', $line->so_item_id)->update(['product_id' => $product->getKey()]);
+                            }
+                        }
+                        DB::table('supplier_purchase_order_items')->where('id', $id)->increment('received', $quantity->toInt());
+                        $remaining = DB::table('supplier_purchase_order_items')->where('supplier_po_id', $parentId)->whereColumn('received', '<', 'quantity')->exists();
+                        DB::table('supplier_purchase_orders')->where('id', $parentId)->update(['status' => $remaining ? 'Partially Received' : 'Completed', 'updated_at' => now()]);
+                    }
                     $serials = $data['serial_numbers'];
+                    $pending = $line && $product->track_serial && empty($serials) && ! empty($data['await_serials']);
+                    if ($line && $product->track_serial && ! $pending && ! $quantity->isEqualTo(count($serials))) {
+                        throw ValidationException::withMessages(['serial_numbers' => 'Daftarkan satu nomor serial untuk setiap unit PO.']);
+                    }
                     if ($product->track_serial) {
                         if ($serials !== [] && ! $quantity->isEqualTo(count($serials))) {
                             throw ValidationException::withMessages(['serial_numbers' => 'Kosongkan serial untuk otomatis, atau isi satu serial unik per unit.']);
@@ -83,30 +115,13 @@ class ReceiveGoodsService
                     }
                     $item = $receipt->items()->create([
                         'product_id' => $product->getKey(), 'quantity_received' => (string) $quantity,
-                        'unit_cost' => $product->purchase_price, 'unit' => $product->unit,
+                        'supplier_po_item_id' => $line?->id, 'unit_cost' => $line?->unit_cost ?? $product->purchase_price, 'unit' => $product->unit,
                     ]);
-                    $generated = $product->track_serial && $serials === [];
-                    if ($product->track_serial) {
-                        $units = $quantity->toInt();
-                        for ($index = 0; $index < $units; $index++) {
-                            $number = $generated ? 'SN-'.$receipt->receipt_number.'-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT) : $serials[$index];
-                            while ($generated && ProductSerial::query()->where('serial_number', $number)->exists()) {
-                                $number = 'SN-'.$receipt->receipt_number.'-'.($index + 1).'-'.Str::random(12);
-                            }
-                            $serial = ProductSerial::query()->create([
-                                'product_id' => $product->getKey(), 'warehouse_id' => $data['warehouse_id'],
-                                'serial_number' => $number, 'status' => ProductSerialStatus::InStock,
-                            ]);
-                            $this->stock->record($actor, $product->getKey(), $data['warehouse_id'], '1.000', StockMovementType::GoodsIn, $receipt->receipt_number, $item->getKey(), serialId: $serial->getKey());
-                        }
+                    if ($pending) {
+                        $this->audit->record($actor, 'RECEIVE', 'GOODS_RECEIPTS', $receipt->getKey(), 'Penerimaan menunggu registrasi nomor serial.');
                     } else {
-                        $this->stock->record($actor, $product->getKey(), $data['warehouse_id'], (string) $quantity, StockMovementType::GoodsIn, $receipt->receipt_number, $item->getKey());
+                        $this->postStock($actor, $receipt, $item, $product, $quantity, $serials, $before, $requestId);
                     }
-                    $receipt->update(['status' => GoodsReceiptStatus::Posted, 'posted_at' => now()]);
-                    $this->stock->history($actor, 'GOODS_RECEIPTS', $receipt->getKey(), GoodsReceiptStatus::Draft->value, GoodsReceiptStatus::Posted->value, $requestId);
-                    $this->audit->record($actor, 'GOODS_IN', 'GOODS_RECEIPTS', $receipt->getKey(), 'Penerimaan barang '.$receipt->receipt_number.' diposting.',
-                        ['stock' => $before],
-                        ['receipt_number' => $receipt->receipt_number, 'item' => $item->toArray(), 'serial_numbers' => $serials, 'serials_generated' => $generated, 'stock' => (string) BigDecimal::of($before)->plus($quantity), 'supplier_id' => null, 'warehouse_id' => $data['warehouse_id']]);
 
                     return $receipt;
                 }, 3);
@@ -118,5 +133,53 @@ class ReceiveGoodsService
         }
 
         throw new \LogicException('Receipt posting attempts exhausted.');
+    }
+
+    public function registerSerials(User $actor, int $receiptId, array $serials): void
+    {
+        Gate::forUser($actor)->authorize('inventory.post');
+        try {
+            DB::transaction(function () use ($actor, $receiptId, $serials) {
+                $receipt = GoodsReceipt::whereNull('deleted_at')->lockForUpdate()->findOrFail($receiptId);
+                $item = $receipt->items()->whereNotNull('supplier_po_item_id')->firstOrFail();
+                [$products] = $this->stock->lockMasters([$item->product_id], [$receipt->warehouse_id]);
+                $product = $products->get($item->product_id);
+                $qty = BigDecimal::of($item->quantity_received);
+                if ($receipt->status !== GoodsReceiptStatus::Draft || ! $product->track_serial || ! $qty->isEqualTo(count($serials))) {
+                    throw ValidationException::withMessages(['serial_text' => 'Pastikan dokumen masih draft dan setiap unit memiliki satu nomor serial.']);
+                }
+                $balance = $this->stock->postingBalance($item->product_id, $receipt->warehouse_id, 'serial_text');
+                $this->postStock($actor, $receipt, $item, $product, $qty, $serials, (string) $balance, $this->stock->requestId());
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['serial_text' => 'Nomor serial telah terdaftar.']);
+        }
+    }
+
+    private function postStock(User $actor, GoodsReceipt $receipt, GoodsReceiptItem $item, Product $product, BigDecimal $quantity, array $serials, string $before, string $requestId): void
+    {
+        $generated = $product->track_serial && $serials === [];
+        if ($product->track_serial) {
+            $units = $quantity->toInt();
+            for ($index = 0; $index < $units; $index++) {
+                $number = $generated ? 'SN-'.$receipt->receipt_number.'-'.str_pad((string) ($index + 1), 3, '0', STR_PAD_LEFT) : $serials[$index];
+                while ($generated && ProductSerial::query()->where('serial_number', $number)->exists()) {
+                    $number = 'SN-'.$receipt->receipt_number.'-'.($index + 1).'-'.Str::random(12);
+                }
+                $serial = ProductSerial::query()->create([
+                    'product_id' => $product->getKey(), 'warehouse_id' => $receipt->warehouse_id,
+                    'serial_number' => $number, 'status' => ProductSerialStatus::InStock,
+                ]);
+                $this->stock->record($actor, $product->getKey(), $receipt->warehouse_id, '1.000', StockMovementType::GoodsIn, $receipt->receipt_number, $item->getKey(), serialId: $serial->getKey());
+            }
+        } else {
+            $this->stock->record($actor, $product->getKey(), $receipt->warehouse_id, (string) $quantity, StockMovementType::GoodsIn, $receipt->receipt_number, $item->getKey());
+        }
+        $receipt->update(['status' => GoodsReceiptStatus::Posted, 'posted_at' => now()]);
+        $this->stock->history($actor, 'GOODS_RECEIPTS', $receipt->getKey(), GoodsReceiptStatus::Draft->value, GoodsReceiptStatus::Posted->value, $requestId);
+        $this->audit->record($actor, 'GOODS_IN', 'GOODS_RECEIPTS', $receipt->getKey(), 'Penerimaan barang '.$receipt->receipt_number.' diposting.',
+            ['stock' => $before],
+            ['receipt_number' => $receipt->receipt_number, 'item' => $item->toArray(), 'serial_numbers' => $serials, 'serials_generated' => $generated, 'stock' => (string) BigDecimal::of($before)->plus($quantity), 'supplier_id' => null, 'warehouse_id' => $receipt->warehouse_id]);
+
     }
 }

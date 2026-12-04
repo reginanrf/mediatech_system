@@ -28,7 +28,7 @@ class SupplierController extends MasterDataController
 
     public function create(): View
     {
-        return $this->formView(new Supplier());
+        return $this->formView(new Supplier);
     }
 
     public function store(StoreSupplierRequest $request): RedirectResponse

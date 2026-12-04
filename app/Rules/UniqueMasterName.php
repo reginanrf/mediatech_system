@@ -18,15 +18,14 @@ class UniqueMasterName implements ValidationRule
         private readonly string $keyColumn,
         private readonly int|string|null $ignoreId = null,
         private readonly bool $includeDeleted = false,
-    ) {
-    }
+    ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $query = DB::table($this->table)
-            ->whereRaw('LOWER(' . $this->column . ') = ?', [mb_strtolower(trim((string) $value))]);
+            ->whereRaw('LOWER('.$this->column.') = ?', [mb_strtolower(trim((string) $value))]);
 
-        if (!$this->includeDeleted) {
+        if (! $this->includeDeleted) {
             $query->whereNull('deleted_at');
         }
 

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class CmsController
 {
@@ -32,31 +33,31 @@ class CmsController
         'home' => [
             'title' => 'Beranda',
             'fields' => [
-                'seoTitle'    => ['type' => 'text'],
-                'seoDesc'     => ['type' => 'textarea'],
-                'heroTitle'   => ['type' => 'text', 'req' => 'Judul utama'],
-                'heroSub'     => ['type' => 'textarea'],
-                'ctaLabel'    => ['type' => 'text'],
-                'ctaLink'     => ['type' => 'text'],
-                'cta2Label'   => ['type' => 'text'],
-                'cta2Link'    => ['type' => 'text'],
-                'heroImg'     => ['type' => 'image'],
-                'heroImgAlt'  => ['type' => 'text'],
-                'stats'       => ['type' => 'list', 'max' => 4, 'item' => ['value', 'label']],
-                'ctaTitle'    => ['type' => 'text'],
-                'ctaSub'      => ['type' => 'textarea'],
+                'seoTitle' => ['type' => 'text'],
+                'seoDesc' => ['type' => 'textarea'],
+                'heroTitle' => ['type' => 'text', 'req' => 'Judul utama'],
+                'heroSub' => ['type' => 'textarea'],
+                'ctaLabel' => ['type' => 'text'],
+                'ctaLink' => ['type' => 'text'],
+                'cta2Label' => ['type' => 'text'],
+                'cta2Link' => ['type' => 'text'],
+                'heroImg' => ['type' => 'image'],
+                'heroImgAlt' => ['type' => 'text'],
+                'stats' => ['type' => 'list', 'max' => 4, 'item' => ['value', 'label']],
+                'ctaTitle' => ['type' => 'text'],
+                'ctaSub' => ['type' => 'textarea'],
                 'ctaBtnLabel' => ['type' => 'text'],
-                'ctaBtnLink'  => ['type' => 'text'],
+                'ctaBtnLink' => ['type' => 'text'],
             ],
         ],
         'about-us' => [
             'title' => 'Tentang perusahaan',
             'fields' => [
-                'title'  => ['type' => 'text'],
-                'body'   => ['type' => 'textarea', 'req' => 'Profil perusahaan'],
-                'body2'  => ['type' => 'textarea'],
-                'quote'  => ['type' => 'textarea'],
-                'img'    => ['type' => 'image'],
+                'title' => ['type' => 'text'],
+                'body' => ['type' => 'textarea', 'req' => 'Profil perusahaan'],
+                'body2' => ['type' => 'textarea'],
+                'quote' => ['type' => 'textarea'],
+                'img' => ['type' => 'image'],
                 'imgAlt' => ['type' => 'text'],
             ],
         ],
@@ -70,16 +71,16 @@ class CmsController
         'produk-layanan' => [
             'title' => 'Produk & layanan',
             'fields' => [
-                'title'      => ['type' => 'text'],
-                'intro'      => ['type' => 'textarea'],
+                'title' => ['type' => 'text'],
+                'intro' => ['type' => 'textarea'],
                 'serviceTag' => ['type' => 'text'],
-                'services'   => ['type' => 'list', 'item' => ['img', 'title']],
-                'hwTitle'    => ['type' => 'text'],
-                'hwImg'      => ['type' => 'image'],
-                'hwImgAlt'   => ['type' => 'text'],
-                'hardware'   => ['type' => 'list', 'item' => ['title', 'desc']],
-                'mtTitle'    => ['type' => 'text'],
-                'mtDesc'     => ['type' => 'textarea'],
+                'services' => ['type' => 'list', 'item' => ['img', 'title']],
+                'hwTitle' => ['type' => 'text'],
+                'hwImg' => ['type' => 'image'],
+                'hwImgAlt' => ['type' => 'text'],
+                'hardware' => ['type' => 'list', 'item' => ['title', 'desc']],
+                'mtTitle' => ['type' => 'text'],
+                'mtDesc' => ['type' => 'textarea'],
             ],
         ],
         'proyek-terbaru' => [
@@ -93,8 +94,8 @@ class CmsController
         'sektor-pelanggan' => [
             'title' => 'Sektor pelanggan',
             'fields' => [
-                'title'   => ['type' => 'text'],
-                'intro'   => ['type' => 'textarea'],
+                'title' => ['type' => 'text'],
+                'intro' => ['type' => 'textarea'],
                 'sectors' => ['type' => 'list', 'item' => ['name', 'icon']],
             ],
         ],
@@ -115,17 +116,17 @@ class CmsController
         'kontak' => [
             'title' => 'Kontak & footer',
             'fields' => [
-                'title'       => ['type' => 'text'],
-                'intro'       => ['type' => 'textarea'],
-                'address'     => ['type' => 'textarea', 'req' => 'Alamat kantor'],
-                'phone'       => ['type' => 'text', 'req' => 'Telepon'],
-                'email'       => ['type' => 'text', 'req' => 'Email'],
-                'hours'       => ['type' => 'text'],
+                'title' => ['type' => 'text'],
+                'intro' => ['type' => 'textarea'],
+                'address' => ['type' => 'textarea', 'req' => 'Alamat kantor'],
+                'phone' => ['type' => 'text', 'req' => 'Telepon'],
+                'email' => ['type' => 'text', 'req' => 'Email'],
+                'hours' => ['type' => 'text'],
                 'companyName' => ['type' => 'text'],
-                'tagline'     => ['type' => 'text'],
-                'copyright'   => ['type' => 'text'],
-                'siteName'      => ['type' => 'text'],
-                'headerLogo'    => ['type' => 'image'],
+                'tagline' => ['type' => 'text'],
+                'copyright' => ['type' => 'text'],
+                'siteName' => ['type' => 'text'],
+                'headerLogo' => ['type' => 'image'],
                 'headerLogoAlt' => ['type' => 'text'],
             ],
         ],
@@ -133,7 +134,7 @@ class CmsController
 
     private const IMAGE_MIMES = [
         'image/jpeg' => 'jpg',
-        'image/png'  => 'png',
+        'image/png' => 'png',
         'image/webp' => 'webp',
     ];
 
@@ -189,7 +190,7 @@ class CmsController
             DB::transaction(function () use ($validated) {
                 $mediaId = $this->resolveMedia($validated['logo'], auth()->id());
 
-                if (!$mediaId) {
+                if (! $mediaId) {
                     throw new \InvalidArgumentException('Logo partner wajib diunggah.');
                 }
 
@@ -205,6 +206,7 @@ class CmsController
             return response()->json(['message' => 'Partner berhasil ditambahkan.']);
         } catch (\Throwable $e) {
             Log::error('Gagal menambahkan partner CMS', ['error' => $e->getMessage()]);
+
             return response()->json(['message' => $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Partner gagal ditambahkan.'], $e instanceof \InvalidArgumentException ? 422 : 500);
         }
     }
@@ -225,7 +227,7 @@ class CmsController
                 $oldMediaId = (int) $partner->media_id;
                 $mediaId = $this->resolveMedia($validated['logo'], auth()->id());
 
-                if (!$mediaId) {
+                if (! $mediaId) {
                     throw new \InvalidArgumentException('Logo partner tidak valid.');
                 }
 
@@ -245,6 +247,7 @@ class CmsController
             return response()->json(['message' => 'Partner berhasil diperbarui.']);
         } catch (\Throwable $e) {
             Log::error('Gagal memperbarui partner CMS', ['partner_id' => $id, 'error' => $e->getMessage()]);
+
             return response()->json(['message' => $e instanceof \InvalidArgumentException ? $e->getMessage() : 'Partner gagal diperbarui.'], $e instanceof \InvalidArgumentException ? 422 : 500);
         }
     }
@@ -279,7 +282,6 @@ class CmsController
         return view('admin.cms.trash');
     }
 
-
     /**
      * Memulihkan satu record dari Sampah CMS.
      *
@@ -289,9 +291,9 @@ class CmsController
     public function restoreTrash(string $type, int $id)
     {
         $tables = [
-            'cms_items'    => 'item_id',
+            'cms_items' => 'item_id',
             'cms_partners' => 'partner_id',
-            'cms_media'    => 'media_id',
+            'cms_media' => 'media_id',
         ];
 
         abort_unless(isset($tables[$type]), 404, 'Jenis data sampah tidak dikenal.');
@@ -304,7 +306,7 @@ class CmsController
                 $query = DB::table($type)->where($idColumn, $id)->whereNotNull('deleted_at');
                 $record = $query->lockForUpdate()->first();
 
-                if (!$record) {
+                if (! $record) {
                     return false;
                 }
 
@@ -331,7 +333,7 @@ class CmsController
             return back()->with('error', 'Item gagal dipulihkan. Silakan periksa relasi data atau hubungi administrator.');
         }
 
-        if (!$restored) {
+        if (! $restored) {
             return back()->with('error', 'Item tidak ditemukan di Sampah CMS atau sudah dipulihkan.');
         }
 
@@ -347,9 +349,9 @@ class CmsController
     public function forceDeleteTrash(string $type, int $id)
     {
         $tables = [
-            'cms_items'    => 'item_id',
+            'cms_items' => 'item_id',
             'cms_partners' => 'partner_id',
-            'cms_media'    => 'media_id',
+            'cms_media' => 'media_id',
         ];
 
         abort_unless(isset($tables[$type]), 404, 'Jenis data sampah tidak dikenal.');
@@ -367,7 +369,7 @@ class CmsController
                     ->lockForUpdate()
                     ->first();
 
-                if (!$record) {
+                if (! $record) {
                     abort(404, 'Item tidak ditemukan di Sampah CMS.');
                 }
 
@@ -387,7 +389,7 @@ class CmsController
                     $mediaPath = $record->file_path ?? null;
                 } else {
                     // Item/partner yang dihapus permanen melepas gambarnya.
-                    $releasedMediaId = !empty($record->media_id) ? (int) $record->media_id : null;
+                    $releasedMediaId = ! empty($record->media_id) ? (int) $record->media_id : null;
                 }
 
                 DB::table($type)->where($idColumn, $id)->delete();
@@ -403,12 +405,12 @@ class CmsController
                 $type === 'cms_media'
                 && is_string($mediaPath)
                 && $mediaPath !== ''
-                && !str_starts_with($mediaPath, 'http://')
-                && !str_starts_with($mediaPath, 'https://')
+                && ! str_starts_with($mediaPath, 'http://')
+                && ! str_starts_with($mediaPath, 'https://')
             ) {
                 Storage::disk('public')->delete($mediaPath);
             }
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+        } catch (HttpExceptionInterface $e) {
             if (in_array($e->getStatusCode(), [404, 409], true)) {
                 return back()->with('error', $e->getMessage());
             }
@@ -433,24 +435,24 @@ class CmsController
     public function update(Request $request, string $slug)
     {
         $definition = self::PAGES[$slug] ?? null;
-        if (!$definition) {
+        if (! $definition) {
             return response()->json(['message' => 'Halaman CMS tidak dikenal.'], 404);
         }
 
         $content = $request->input('content', []);
-        if (!is_array($content)) {
+        if (! is_array($content)) {
             return response()->json(['message' => 'Format konten tidak valid.'], 422);
         }
 
         $requestedStatus = $request->input('status', 'Draft');
-        if (!in_array($requestedStatus, ['Draft', 'Published'], true)) {
+        if (! in_array($requestedStatus, ['Draft', 'Published'], true)) {
             return response()->json(['message' => 'Status konten tidak valid.'], 422);
         }
         $status = $requestedStatus;
 
         // Draft memerlukan tabel cms_page_drafts. Migration-nya sudah tersedia
         // di database/migrations; tampilkan pesan eksplisit jika belum dijalankan.
-        if ($status === 'Draft' && !Schema::hasTable('cms_page_drafts')) {
+        if ($status === 'Draft' && ! Schema::hasTable('cms_page_drafts')) {
             return response()->json([
                 'message' => 'Tabel draft CMS belum tersedia. Jalankan php artisan migrate terlebih dahulu.',
             ], 503);
@@ -458,8 +460,8 @@ class CmsController
 
         if ($status === 'Published') {
             foreach ($definition['fields'] as $key => $rule) {
-                if (!empty($rule['req']) && trim((string) ($content[$key] ?? '')) === '') {
-                    return response()->json(['message' => 'Lengkapi “' . $rule['req'] . '” sebelum publish.'], 422);
+                if (! empty($rule['req']) && trim((string) ($content[$key] ?? '')) === '') {
+                    return response()->json(['message' => 'Lengkapi “'.$rule['req'].'” sebelum publish.'], 422);
                 }
             }
         }
@@ -469,10 +471,10 @@ class CmsController
                 $userId = auth()->id();
 
                 $page = CmsPage::where('slug', $slug)->whereNull('deleted_at')->first();
-                if (!$page) {
+                if (! $page) {
                     $page = CmsPage::create([
-                        'slug'   => $slug,
-                        'title'  => $definition['title'],
+                        'slug' => $slug,
+                        'title' => $definition['title'],
                         'status' => 'Draft',
                     ]);
                 }
@@ -495,7 +497,7 @@ class CmsController
                     DB::table('cms_page_drafts')->updateOrInsert(
                         ['page_id' => $page->page_id],
                         [
-                            'content'    => json_encode($this->sanitizeDraft($content, $definition, $userId), JSON_UNESCAPED_UNICODE),
+                            'content' => json_encode($this->sanitizeDraft($content, $definition, $userId), JSON_UNESCAPED_UNICODE),
                             'updated_by' => $userId,
                             'updated_at' => now(),
                         ]
@@ -511,7 +513,7 @@ class CmsController
 
                 // PUBLISH: tulis ke cms_fields, lalu hapus draft.
                 foreach ($definition['fields'] as $key => $rule) {
-                    if (!array_key_exists($key, $content)) {
+                    if (! array_key_exists($key, $content)) {
                         continue;
                     }
 
@@ -521,13 +523,13 @@ class CmsController
                         ->whereNull('deleted_at')
                         ->first();
 
-                    if (!$field) {
+                    if (! $field) {
                         $field = new CmsField([
-                            'page_id'            => $page->page_id,
-                            'field_key'          => $key,
-                            'field_value'        => '',
+                            'page_id' => $page->page_id,
+                            'field_key' => $key,
+                            'field_value' => '',
                             'media_aspect_ratio' => '16:9',
-                            'media_fit_mode'     => 'cover',
+                            'media_fit_mode' => 'cover',
                         ]);
                     }
 
@@ -537,7 +539,7 @@ class CmsController
                             if ($mediaId) {
                                 $field->media_id = $mediaId;
                                 $field->field_value = '';
-                            } elseif (!$field->exists) {
+                            } elseif (! $field->exists) {
                                 continue 2; // belum ada gambar dan tidak ada yang diunggah
                             }
                             // Jika kosong tetapi sudah ada gambar: gambar lama dipertahankan.
@@ -586,7 +588,7 @@ class CmsController
             'message' => $status === 'Published'
                 ? 'Konten dipublikasikan.'
                 : 'Draft tersimpan. Website belum berubah sampai Anda klik Publish.',
-            'status'  => $status,
+            'status' => $status,
         ]);
     }
 
@@ -664,7 +666,7 @@ class CmsController
     {
         foreach ($pages as $page) {
             $definition = self::PAGES[$page->slug] ?? null;
-            if (!$definition) {
+            if (! $definition) {
                 continue;
             }
 
@@ -678,7 +680,7 @@ class CmsController
                     ->whereNull('deleted_at')
                     ->first();
 
-                if (!$field) {
+                if (! $field) {
                     continue;
                 }
 
@@ -694,7 +696,7 @@ class CmsController
                 }
 
                 $legacyRows = json_decode((string) $field->field_value, true);
-                if (!is_array($legacyRows)) {
+                if (! is_array($legacyRows)) {
                     continue;
                 }
 
@@ -727,8 +729,8 @@ class CmsController
 
         // Kompatibilitas untuk Draft lama yang dibuat sebelum _item_id disimpan.
         // Hanya digunakan jika tidak satu pun baris membawa ID.
-        $hasAnyId = collect($cleanRows)->contains(fn ($row) => !empty($row['_item_id']));
-        if (!$hasAnyId) {
+        $hasAnyId = collect($cleanRows)->contains(fn ($row) => ! empty($row['_item_id']));
+        if (! $hasAnyId) {
             foreach ($cleanRows as $index => &$row) {
                 $legacyMatch = $existing->values()->get($index);
                 if ($legacyMatch) {
@@ -744,8 +746,8 @@ class CmsController
             unset($row['_item_id']);
 
             $item = $itemId ? $existing->get($itemId) : null;
-            if (!$item) {
-                $item = new CmsItem();
+            if (! $item) {
+                $item = new CmsItem;
                 $item->page_id = $page->page_id;
                 $item->section_key = $sectionKey;
             }
@@ -760,7 +762,7 @@ class CmsController
         CmsItem::where('page_id', $page->page_id)
             ->where('section_key', $sectionKey)
             ->whereNull('deleted_at')
-            ->when(!empty($keptIds), fn ($query) => $query->whereNotIn('item_id', $keptIds))
+            ->when(! empty($keptIds), fn ($query) => $query->whereNotIn('item_id', $keptIds))
             ->when(empty($keptIds), fn ($query) => $query)
             ->update([
                 'deleted_at' => now(),
@@ -772,7 +774,7 @@ class CmsController
     /** Membuat item saat migrasi data JSON lama. */
     private function createOrUpdateCmsItem(CmsPage $page, string $sectionKey, array $row, int $sortOrder, $userId): CmsItem
     {
-        $item = new CmsItem();
+        $item = new CmsItem;
         $item->page_id = $page->page_id;
         $item->section_key = $sectionKey;
         $this->fillCmsItem($item, $row, $sortOrder);
@@ -791,12 +793,13 @@ class CmsController
                     return trim((string) $source[$key]);
                 }
             }
+
             return $default;
         };
 
         $mediaId = $row['img'] ?? null;
         $item->media_id = is_numeric($mediaId) ? (int) $mediaId : null;
-        $item->title = Str::limit($first($row, ['title', 'name', 'text', 'value', 'label', 'tag'], 'Item ' . ($sortOrder + 1)), 191, '');
+        $item->title = Str::limit($first($row, ['title', 'name', 'text', 'value', 'label', 'tag'], 'Item '.($sortOrder + 1)), 191, '');
         $item->subtitle = Str::limit($first($row, ['subtitle', 'label', 'tag', 'role', 'icon']), 191, '');
         $item->item_value = Str::limit($first($row, ['value', 'desc', 'quote', 'text', 'name']), 191, '');
         $item->meta = Str::limit($first($row, ['meta', 'icon']), 191, '');
@@ -838,12 +841,12 @@ class CmsController
             $draftContent = $draftRow ? json_decode($draftRow->content, true) : null;
 
             $data[$page->slug] = [
-                'draft'      => is_array($draftContent) ? $draftContent : null,
-                'draft_at'   => $draftRow->updated_at ?? null,
-                'page'       => $page,
-                'fields'     => ($fieldsByPage->get($page->page_id) ?? collect())->keyBy('field_key'),
-                'items'      => ($itemsByPage->get($page->page_id) ?? collect())->groupBy('section_key'),
-                'status'     => $page->status,
+                'draft' => is_array($draftContent) ? $draftContent : null,
+                'draft_at' => $draftRow->updated_at ?? null,
+                'page' => $page,
+                'fields' => ($fieldsByPage->get($page->page_id) ?? collect())->keyBy('field_key'),
+                'items' => ($itemsByPage->get($page->page_id) ?? collect())->groupBy('section_key'),
+                'status' => $page->status,
                 'updated_at' => $page->updated_at,
                 'updated_by' => $page->updatedBy ? $page->updatedBy->name : 'System',
             ];
@@ -861,7 +864,7 @@ class CmsController
         $draft = [];
 
         foreach ($definition['fields'] as $key => $rule) {
-            if (!array_key_exists($key, $content)) {
+            if (! array_key_exists($key, $content)) {
                 continue;
             }
 
@@ -870,7 +873,7 @@ class CmsController
             if ($rule['type'] === 'list') {
                 $rows = [];
                 foreach ((is_array($value) ? $value : []) as $row) {
-                    if (!is_array($row)) {
+                    if (! is_array($row)) {
                         continue;
                     }
 
@@ -894,7 +897,8 @@ class CmsController
                     $rows[] = $item;
                 }
 
-                $draft[$key] = !empty($rule['max']) ? array_slice($rows, 0, (int) $rule['max']) : $rows;
+                $draft[$key] = ! empty($rule['max']) ? array_slice($rows, 0, (int) $rule['max']) : $rows;
+
                 continue;
             }
 
@@ -908,7 +912,7 @@ class CmsController
             $draft['partners'] = [];
 
             foreach ($content['partners'] as $partner) {
-                if (!is_array($partner)) {
+                if (! is_array($partner)) {
                     continue;
                 }
 
@@ -919,7 +923,7 @@ class CmsController
                     throw new \InvalidArgumentException('Nama partner wajib diisi dan maksimal 191 karakter.');
                 }
                 if ($logo === '') {
-                    throw new \InvalidArgumentException('Logo partner "' . $name . '" wajib diunggah.');
+                    throw new \InvalidArgumentException('Logo partner "'.$name.'" wajib diunggah.');
                 }
 
                 $draft['partners'][] = [
@@ -946,7 +950,7 @@ class CmsController
         $oldMediaIds = [];
 
         foreach ($partners as $index => $row) {
-            if (!is_array($row)) {
+            if (! is_array($row)) {
                 continue;
             }
 
@@ -956,8 +960,8 @@ class CmsController
             }
 
             $mediaId = $this->resolveMedia($row['logo_url'] ?? '', $userId);
-            if (!$mediaId) {
-                throw new \InvalidArgumentException('Logo partner "' . $name . '" tidak valid. Unggah ulang logo tersebut.');
+            if (! $mediaId) {
+                throw new \InvalidArgumentException('Logo partner "'.$name.'" tidak valid. Unggah ulang logo tersebut.');
             }
 
             $partnerId = isset($row['partner_id']) && filter_var($row['partner_id'], FILTER_VALIDATE_INT)
@@ -974,7 +978,7 @@ class CmsController
 
             if ($partnerId) {
                 $partner = $existing->get($partnerId);
-                if (!$partner) {
+                if (! $partner) {
                     throw new \InvalidArgumentException('Partner yang akan diperbarui tidak ditemukan atau sudah berada di Sampah CMS. Muat ulang halaman dan coba lagi.');
                 }
 
@@ -992,7 +996,7 @@ class CmsController
 
         // Partner yang dikeluarkan dari Draft baru masuk Sampah saat Publish.
         CmsPartner::whereNull('deleted_at')
-            ->when(!empty($keptIds), fn ($query) => $query->whereNotIn('partner_id', $keptIds))
+            ->when(! empty($keptIds), fn ($query) => $query->whereNotIn('partner_id', $keptIds))
             ->update([
                 'deleted_at' => now(),
                 'deleted_by' => $userId,
@@ -1011,12 +1015,12 @@ class CmsController
             return '';
         }
 
-        if (!preg_match('#^[a-z][a-z0-9+.\-]*:#i', $url)) {
-            $url = 'https://' . $url;
+        if (! preg_match('#^[a-z][a-z0-9+.\-]*:#i', $url)) {
+            $url = 'https://'.$url;
         }
 
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
-        if (mb_strlen($url) > 500 || !in_array($scheme, ['http', 'https'], true) || !filter_var($url, FILTER_VALIDATE_URL)) {
+        if (mb_strlen($url) > 500 || ! in_array($scheme, ['http', 'https'], true) || ! filter_var($url, FILTER_VALIDATE_URL)) {
             throw new \InvalidArgumentException('Alamat website partner tidak valid. Gunakan format https://contoh.com.');
         }
 
@@ -1033,7 +1037,7 @@ class CmsController
         $trashed = null;
         $ignoreId = $partner?->partner_id;
 
-        if (!$partner) {
+        if (! $partner) {
             $trashed = CmsPartner::whereNotNull('deleted_at')->where('partner_name', $data['partner_name'])->first();
             $ignoreId = $trashed?->partner_id;
         }
@@ -1043,23 +1047,25 @@ class CmsController
             ->when($ignoreId, fn ($query) => $query->where('partner_id', '!=', $ignoreId))
             ->exists();
         if ($nameTaken) {
-            throw new \InvalidArgumentException('Nama partner "' . $data['partner_name'] . '" sudah dipakai partner lain.');
+            throw new \InvalidArgumentException('Nama partner "'.$data['partner_name'].'" sudah dipakai partner lain.');
         }
 
         $logoTaken = CmsPartner::where('media_id', $data['media_id'])
             ->when($ignoreId, fn ($query) => $query->where('partner_id', '!=', $ignoreId))
             ->exists();
         if ($logoTaken) {
-            throw new \InvalidArgumentException('Logo untuk "' . $data['partner_name'] . '" sudah dipakai partner lain (termasuk yang ada di Sampah CMS). Unggah logo yang berbeda.');
+            throw new \InvalidArgumentException('Logo untuk "'.$data['partner_name'].'" sudah dipakai partner lain (termasuk yang ada di Sampah CMS). Unggah logo yang berbeda.');
         }
 
         if ($partner) {
             $partner->update($data);
+
             return $partner;
         }
 
         if ($trashed) {
             $trashed->update($data + ['deleted_at' => null, 'deleted_by' => null, 'deletion_reason' => null]);
+
             return $trashed;
         }
 
@@ -1068,12 +1074,13 @@ class CmsController
 
     private function draftImage($value, $userId): string
     {
-        if (!is_string($value) || $value === '') {
+        if (! is_string($value) || $value === '') {
             return '';
         }
 
         if (str_starts_with($value, 'data:image/')) {
             $media = CmsMedia::find($this->storeDataUri($value, $userId));
+
             return $media ? CmsContentService::mediaUrl($media->file_path) : '';
         }
 
@@ -1086,14 +1093,14 @@ class CmsController
      */
     private function cleanList($rows, array $rule, $userId): array
     {
-        if (!is_array($rows)) {
+        if (! is_array($rows)) {
             return [];
         }
 
         $clean = [];
 
         foreach ($rows as $row) {
-            if (!is_array($row)) {
+            if (! is_array($row)) {
                 continue;
             }
 
@@ -1107,6 +1114,7 @@ class CmsController
                     $mediaId = $this->resolveMedia($raw, $userId);
                     $item[$key] = $mediaId;
                     $filled = $filled || (bool) $mediaId;
+
                     continue;
                 }
 
@@ -1116,7 +1124,7 @@ class CmsController
                 }
                 $item[$key] = $text;
 
-                if (!in_array($key, self::DEFAULT_ONLY_KEYS, true)) {
+                if (! in_array($key, self::DEFAULT_ONLY_KEYS, true)) {
                     $filled = $filled || $text !== '';
                 }
             }
@@ -1129,7 +1137,7 @@ class CmsController
             }
         }
 
-        if (!empty($rule['max'])) {
+        if (! empty($rule['max'])) {
             $clean = array_slice($clean, 0, (int) $rule['max']);
         }
 
@@ -1144,10 +1152,11 @@ class CmsController
     {
         if (is_int($value) || (is_string($value) && ctype_digit($value))) {
             $id = (int) $value;
+
             return CmsMedia::where('media_id', $id)->whereNull('deleted_at')->exists() ? $id : null;
         }
 
-        if (!is_string($value) || $value === '') {
+        if (! is_string($value) || $value === '') {
             return null;
         }
 
@@ -1175,7 +1184,7 @@ class CmsController
 
     private function storeDataUri(string $dataUri, $userId): int
     {
-        if (!preg_match('#^data:(image/(?:jpeg|png|webp));base64,(.+)$#s', $dataUri, $m)) {
+        if (! preg_match('#^data:(image/(?:jpeg|png|webp));base64,(.+)$#s', $dataUri, $m)) {
             throw new \InvalidArgumentException('Format gambar harus JPG, PNG, atau WebP.');
         }
 
@@ -1188,26 +1197,26 @@ class CmsController
         }
 
         $info = @getimagesizefromstring($binary);
-        if (!$info || !isset(self::IMAGE_MIMES[$info['mime']])) {
+        if (! $info || ! isset(self::IMAGE_MIMES[$info['mime']])) {
             throw new \InvalidArgumentException('File yang diunggah bukan gambar yang valid.');
         }
 
         $mime = $info['mime'];
-        $fileName = Str::uuid() . '.' . self::IMAGE_MIMES[$mime];
-        $filePath = 'cms/' . $fileName;
+        $fileName = Str::uuid().'.'.self::IMAGE_MIMES[$mime];
+        $filePath = 'cms/'.$fileName;
 
         Storage::disk('public')->put($filePath, $binary);
 
         $media = CmsMedia::create([
-            'file_name'    => $fileName,
-            'file_path'    => $filePath,
-            'media_type'   => $mime,
-            'alt_text'     => '',
+            'file_name' => $fileName,
+            'file_path' => $filePath,
+            'media_type' => $mime,
+            'alt_text' => '',
             'file_size_kb' => (int) ceil(strlen($binary) / 1024),
-            'width_px'     => $info[0] ?? null,
-            'height_px'    => $info[1] ?? null,
-            'uploaded_by'  => $userId,
-            'uploaded_at'  => now(),
+            'width_px' => $info[0] ?? null,
+            'height_px' => $info[1] ?? null,
+            'uploaded_by' => $userId,
+            'uploaded_at' => now(),
         ]);
 
         return (int) $media->media_id;

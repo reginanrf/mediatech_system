@@ -28,7 +28,7 @@ class WarehouseController extends MasterDataController
 
     public function create(): View
     {
-        return $this->formView(new Warehouse());
+        return $this->formView(new Warehouse);
     }
 
     public function store(StoreWarehouseRequest $request): RedirectResponse

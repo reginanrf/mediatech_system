@@ -4,7 +4,6 @@ namespace Database\Seeders\System;
 
 use Database\Seeders\Support\SeederSupport;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class RoleSeeder extends Seeder
 {
@@ -14,6 +13,7 @@ class RoleSeeder extends Seeder
     {
         $roles = [
             ['role_name' => 'Super Admin', 'description' => 'Akses penuh ke seluruh modul dan pengaturan sistem.', 'is_system_role' => true, 'is_super_admin' => true],
+            ['role_name' => 'Purchasing', 'description' => 'Mengelola dokumen pengadaan supplier.', 'is_system_role' => true, 'is_super_admin' => false],
             ['role_name' => 'Sales', 'description' => 'Mengelola quotation, sales order, dan data sales miliknya.', 'is_system_role' => true, 'is_super_admin' => false],
             ['role_name' => 'Manager', 'description' => 'Memantau aktivitas penjualan dan melakukan approval terkait.', 'is_system_role' => true, 'is_super_admin' => false],
             ['role_name' => 'Warehouse', 'description' => 'Mengelola persediaan, penerimaan, dan pengeluaran barang.', 'is_system_role' => true, 'is_super_admin' => false],

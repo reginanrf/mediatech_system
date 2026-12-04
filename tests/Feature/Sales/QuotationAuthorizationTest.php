@@ -2,19 +2,21 @@
 
 namespace Tests\Feature\Sales;
 
-use Tests\TestCase;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
 
 class QuotationAuthorizationTest extends TestCase
 {
     use RefreshDatabase;
 
     private User $sales;
+
     private User $manager;
+
     private User $unauthorized;
 
     protected function setUp(): void
@@ -122,13 +124,13 @@ class QuotationAuthorizationTest extends TestCase
                 ->where('permission_code', $code)
                 ->first();
 
-            if (!$permission) {
+            if (! $permission) {
                 $permissionId = DB::table('permissions')
                     ->insertGetId([
                         'permission_code' => $code,
                         'module_code' => $parts[0],
                         'operation_code' => $parts[1],
-                        'description' => 'Authorization test: ' . $code,
+                        'description' => 'Authorization test: '.$code,
                         'is_assignable' => true,
                         'is_destructive_operation' => false,
                         'is_active' => true,

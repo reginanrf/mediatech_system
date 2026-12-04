@@ -16,13 +16,13 @@ class InvoiceQueryService
     public function normalizedFilters(array $filters): array
     {
         $perPage = (int) ($filters['per_page'] ?? 10);
-        if (!in_array($perPage, self::VALID_PER_PAGE, true)) {
+        if (! in_array($perPage, self::VALID_PER_PAGE, true)) {
             $perPage = 10;
         }
 
         $status = $filters['status'] ?? null;
         $validStatuses = array_map(fn (InvoiceStatus $status) => $status->value, InvoiceStatus::cases());
-        if ($status !== null && !in_array($status, $validStatuses, true)) {
+        if ($status !== null && ! in_array($status, $validStatuses, true)) {
             $status = null;
         }
 
@@ -41,7 +41,7 @@ class InvoiceQueryService
             ->with(['salesOrder', 'createdBy', 'items']);
 
         if ($filters['search'] !== '') {
-            $search = '%' . $filters['search'] . '%';
+            $search = '%'.$filters['search'].'%';
             $query->where(function (Builder $builder) use ($search) {
                 $builder->where('invoice_number', 'like', $search)
                     ->orWhere('bill_to_snapshot', 'like', $search)
@@ -263,7 +263,7 @@ class InvoiceQueryService
             ->with('salesOrder');
 
         // Filter pencarian.
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $search = $filters['search'];
 
             $query->where(function (Builder $query) use ($search) {
@@ -281,7 +281,7 @@ class InvoiceQueryService
         }
 
         // Filter status.
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('invoices.status', $filters['status']);
         }
 

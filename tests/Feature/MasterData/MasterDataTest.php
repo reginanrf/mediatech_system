@@ -30,8 +30,8 @@ class MasterDataTest extends TestCase
     private function userWithRole(string $roleName, ?string $email = null): User
     {
         $userId = DB::table('users')->insertGetId([
-            'name' => 'Test ' . $roleName,
-            'email' => $email ?? str($roleName)->slug() . '@meditech.test',
+            'name' => 'Test '.$roleName,
+            'email' => $email ?? str($roleName)->slug().'@meditech.test',
             'password' => Hash::make('password'),
             'is_active' => true,
             'email_verified_at' => now(),
@@ -111,21 +111,21 @@ class MasterDataTest extends TestCase
 
     public function test_guest_is_redirected_to_login(): void
     {
-        $this->get(self::HOST . '/master-data/customers')->assertRedirect(self::HOST . '/login');
+        $this->get(self::HOST.'/master-data/customers')->assertRedirect(self::HOST.'/login');
     }
 
     public function test_user_without_master_data_permission_gets_403(): void
     {
         $user = $this->userWithRole('Admin CMS');
 
-        $this->actingAs($user)->get(self::HOST . '/master-data/customers')->assertForbidden();
+        $this->actingAs($user)->get(self::HOST.'/master-data/customers')->assertForbidden();
     }
 
     public function test_master_data_root_redirects_to_customers_tab(): void
     {
         $user = $this->userWithRole('Sales');
 
-        $this->actingAs($user)->get(self::HOST . '/master-data')
+        $this->actingAs($user)->get(self::HOST.'/master-data')
             ->assertRedirect(route('master-data.customers.index'));
     }
 
@@ -149,7 +149,7 @@ class MasterDataTest extends TestCase
         ];
 
         foreach ($expectations as $tab => $text) {
-            $this->actingAs($user)->get(self::HOST . '/master-data/' . $tab)
+            $this->actingAs($user)->get(self::HOST.'/master-data/'.$tab)
                 ->assertOk()
                 ->assertSee('Master Data')
                 ->assertSee($text);
@@ -162,7 +162,7 @@ class MasterDataTest extends TestCase
         $this->seedCustomer();
         $this->seedCustomer('CUS-0002', 'RS Harapan Sehat');
 
-        $this->actingAs($user)->get(self::HOST . '/master-data/customers?search=harapan')
+        $this->actingAs($user)->get(self::HOST.'/master-data/customers?search=harapan')
             ->assertOk()
             ->assertSee('RS Harapan Sehat')
             ->assertDontSee('PT Bank Sentosa Prima');
@@ -172,13 +172,13 @@ class MasterDataTest extends TestCase
     {
         $user = $this->readOnlyUser();
 
-        $this->actingAs($user)->get(self::HOST . '/master-data/customers')
+        $this->actingAs($user)->get(self::HOST.'/master-data/customers')
             ->assertOk()
             ->assertSee('hanya dapat melihat')
             ->assertDontSee('Tambah customer');
 
-        $this->actingAs($user)->get(self::HOST . '/master-data/customers/create')->assertForbidden();
-        $this->actingAs($user)->post(self::HOST . '/master-data/customers', [])->assertForbidden();
+        $this->actingAs($user)->get(self::HOST.'/master-data/customers/create')->assertForbidden();
+        $this->actingAs($user)->post(self::HOST.'/master-data/customers', [])->assertForbidden();
     }
 
     public function test_sales_can_create_customer_with_generated_code_and_audit_log(): void
@@ -186,7 +186,7 @@ class MasterDataTest extends TestCase
         $user = $this->userWithRole('Sales');
         $this->seedCustomer('CUS-0007', 'PT Lama');
 
-        $this->actingAs($user)->post(self::HOST . '/master-data/customers', [
+        $this->actingAs($user)->post(self::HOST.'/master-data/customers', [
             'name' => 'SMK Teknologi Nusantara',
             'industry_sector' => 'Pendidikan',
             'phone' => '021-555-0100',
@@ -211,7 +211,7 @@ class MasterDataTest extends TestCase
         $user = $this->userWithRole('Sales');
         $this->seedCustomer();
 
-        $this->actingAs($user)->post(self::HOST . '/master-data/customers', [
+        $this->actingAs($user)->post(self::HOST.'/master-data/customers', [
             'name' => 'pt bank sentosa prima',
             'industry_sector' => 'Perbankan',
             'phone' => '021',
@@ -225,10 +225,10 @@ class MasterDataTest extends TestCase
         $user = $this->userWithRole('Sales');
         $customerId = $this->seedCustomer();
 
-        $this->actingAs($user)->get(self::HOST . "/master-data/customers/{$customerId}/edit")
+        $this->actingAs($user)->get(self::HOST."/master-data/customers/{$customerId}/edit")
             ->assertOk()->assertSee('CUS-0001');
 
-        $this->actingAs($user)->put(self::HOST . "/master-data/customers/{$customerId}", [
+        $this->actingAs($user)->put(self::HOST."/master-data/customers/{$customerId}", [
             'customer_code' => 'HACK-1',
             'name' => 'PT Bank Sentosa Prima Tbk',
             'industry_sector' => 'Perbankan',
@@ -250,7 +250,7 @@ class MasterDataTest extends TestCase
         $customerId = $this->seedCustomer();
 
         $this->actingAs($this->userWithRole('Sales'))
-            ->delete(self::HOST . "/master-data/customers/{$customerId}", ['deletion_reason' => 'Data ganda di sistem'])
+            ->delete(self::HOST."/master-data/customers/{$customerId}", ['deletion_reason' => 'Data ganda di sistem'])
             ->assertForbidden();
 
         $this->assertDatabaseHas('customers', ['customer_id' => $customerId, 'deleted_at' => null]);
@@ -262,7 +262,7 @@ class MasterDataTest extends TestCase
         $customerId = $this->seedCustomer();
 
         $this->actingAs($admin)
-            ->delete(self::HOST . "/master-data/customers/{$customerId}", ['deletion_reason' => 'Data ganda di sistem'])
+            ->delete(self::HOST."/master-data/customers/{$customerId}", ['deletion_reason' => 'Data ganda di sistem'])
             ->assertRedirect(route('master-data.customers.index'));
 
         $row = DB::table('customers')->where('customer_id', $customerId)->first();
@@ -272,7 +272,7 @@ class MasterDataTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'SOFT_DELETE_MASTER_DATA', 'entity_name' => 'CUSTOMERS']);
 
         // Kode tidak muncul di pesan flash, jadi aman dipakai untuk memastikan baris tidak tampil lagi.
-        $this->actingAs($admin)->get(self::HOST . '/master-data/customers')
+        $this->actingAs($admin)->get(self::HOST.'/master-data/customers')
             ->assertOk()->assertDontSee('CUS-0001');
     }
 
@@ -283,7 +283,7 @@ class MasterDataTest extends TestCase
         $this->seedProduct($categoryId);
 
         $this->actingAs($admin)
-            ->delete(self::HOST . "/master-data/categories/{$categoryId}", ['deletion_reason' => 'Tidak dipakai lagi'])
+            ->delete(self::HOST."/master-data/categories/{$categoryId}", ['deletion_reason' => 'Tidak dipakai lagi'])
             ->assertSessionHas('error');
 
         $this->assertDatabaseHas('product_categories', ['category_id' => $categoryId, 'deleted_at' => null]);
@@ -294,7 +294,7 @@ class MasterDataTest extends TestCase
         $user = $this->userWithRole('Warehouse');
         $categoryId = $this->seedCategory();
 
-        $this->actingAs($user)->post(self::HOST . '/master-data/products', [
+        $this->actingAs($user)->post(self::HOST.'/master-data/products', [
             'product_name' => 'Printer HP LaserJet Pro M404dn',
             'category_id' => $categoryId,
             'product_type' => 'Barang',
@@ -309,7 +309,7 @@ class MasterDataTest extends TestCase
         $productId = (int) DB::table('products')->where('sku', 'PRD-001')->value('product_id');
         $this->assertGreaterThan(0, $productId);
 
-        $this->actingAs($user)->patch(self::HOST . "/master-data/products/{$productId}/status")
+        $this->actingAs($user)->patch(self::HOST."/master-data/products/{$productId}/status")
             ->assertRedirect(route('master-data.products.index'));
 
         $this->assertDatabaseHas('products', ['product_id' => $productId, 'is_active' => false]);
@@ -320,7 +320,7 @@ class MasterDataTest extends TestCase
         $user = $this->userWithRole('Warehouse');
         $categoryId = $this->seedCategory('CAT-002', 'Jasa IT');
 
-        $this->actingAs($user)->post(self::HOST . '/master-data/products', [
+        $this->actingAs($user)->post(self::HOST.'/master-data/products', [
             'product_name' => 'Instalasi CCTV per titik',
             'category_id' => $categoryId,
             'product_type' => 'Jasa',
@@ -337,7 +337,7 @@ class MasterDataTest extends TestCase
     {
         $user = $this->userWithRole('Finance');
 
-        $this->actingAs($user)->post(self::HOST . '/master-data/bank-accounts', [
+        $this->actingAs($user)->post(self::HOST.'/master-data/bank-accounts', [
             'bank_name' => 'Mandiri',
             'purpose' => 'Penerimaan',
             'account_holder' => 'PT Meditech Cipta Inovasi',
@@ -351,11 +351,11 @@ class MasterDataTest extends TestCase
     {
         $user = $this->userWithRole('Super Admin');
 
-        $this->actingAs($user)->post(self::HOST . '/master-data/categories', ['category_name' => 'Networking'])
+        $this->actingAs($user)->post(self::HOST.'/master-data/categories', ['category_name' => 'Networking'])
             ->assertRedirect(route('master-data.categories.index'));
-        $this->actingAs($user)->post(self::HOST . '/master-data/warehouses', ['warehouse_name' => 'Gudang Serpong', 'location' => 'Tangerang Selatan'])
+        $this->actingAs($user)->post(self::HOST.'/master-data/warehouses', ['warehouse_name' => 'Gudang Serpong', 'location' => 'Tangerang Selatan'])
             ->assertRedirect(route('master-data.warehouses.index'));
-        $this->actingAs($user)->post(self::HOST . '/master-data/suppliers', ['name' => 'PT Sinar Komputer', 'phone' => '021-777', 'address' => 'Jakarta'])
+        $this->actingAs($user)->post(self::HOST.'/master-data/suppliers', ['name' => 'PT Sinar Komputer', 'phone' => '021-777', 'address' => 'Jakarta'])
             ->assertRedirect(route('master-data.suppliers.index'));
 
         $this->assertDatabaseHas('product_categories', ['category_code' => 'CAT-001', 'category_name' => 'Networking']);

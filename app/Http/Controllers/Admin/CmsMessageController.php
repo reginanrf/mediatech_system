@@ -20,10 +20,10 @@ class CmsMessageController
             ->withQueryString();
 
         return view('admin.cms.messages', [
-            'messages'    => $messages,
-            'filter'      => $filter,
+            'messages' => $messages,
+            'filter' => $filter,
             'unreadCount' => ContactMessage::unread()->count(),
-            'totalCount'  => ContactMessage::count(),
+            'totalCount' => ContactMessage::count(),
         ]);
     }
 
@@ -31,7 +31,7 @@ class CmsMessageController
     public function toggleRead(int $id)
     {
         $message = ContactMessage::findOrFail($id);
-        $nowRead = !$message->is_read;
+        $nowRead = ! $message->is_read;
 
         $message->update([
             'is_read' => $nowRead,

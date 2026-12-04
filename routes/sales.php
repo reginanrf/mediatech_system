@@ -1,10 +1,10 @@
 <?php
 
 use App\Http\Controllers\Sales\CustomerPurchaseOrderController;
-use App\Http\Controllers\Sales\QuotationController;
-use App\Http\Controllers\Sales\SalesOrderController;
 use App\Http\Controllers\Sales\InvoiceController;
 use App\Http\Controllers\Sales\InvoicePrintController;
+use App\Http\Controllers\Sales\QuotationController;
+use App\Http\Controllers\Sales\SalesOrderController;
 use Illuminate\Support\Facades\Route;
 
 // Quotation routes use the existing database-backed permission middleware.

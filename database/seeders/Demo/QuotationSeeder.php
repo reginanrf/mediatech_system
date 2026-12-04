@@ -12,20 +12,22 @@ class QuotationSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $salesId = $this->userId('rafli@meditech.co.id');
         $rows = [
-            ['QT-2026-018','CUS-0007','2026-10-18','2026-11-17','Pending Approval','', [['PRD-001',30,3],['PRD-017',30,0]]],
-            ['QT-2026-017','CUS-0003','2026-10-17','2026-11-16','Approved','', [['PRD-011',16,0],['PRD-012',1,0],['PRD-015',16,0]]],
-            ['QT-2026-016','CUS-0001','2026-10-15','2026-11-14','Rejected','Mohon tinjau kembali diskon dan masa berlaku garansi.', [['PRD-004',2,0],['PRD-017',2,0]]],
-            ['QT-2026-015','CUS-0005','2026-10-14','2026-11-13','Pending Approval','', [['PRD-005',10,0],['PRD-006',6,0],['PRD-017',16,0]]],
-            ['QT-2026-014','CUS-0004','2026-10-12','2026-11-11','Draft','', [['PRD-008',6,0],['PRD-017',6,0]]],
-            ['QT-2026-013','CUS-0006','2026-10-10','2026-11-09','Pending Approval','', [['PRD-013',1,0]]],
+            ['QT-2026-018', 'CUS-0007', '2026-10-18', '2026-11-17', 'Pending Approval', '', [['PRD-001', 30, 3], ['PRD-017', 30, 0]]],
+            ['QT-2026-017', 'CUS-0003', '2026-10-17', '2026-11-16', 'Approved', '', [['PRD-011', 16, 0], ['PRD-012', 1, 0], ['PRD-015', 16, 0]]],
+            ['QT-2026-016', 'CUS-0001', '2026-10-15', '2026-11-14', 'Rejected', 'Mohon tinjau kembali diskon dan masa berlaku garansi.', [['PRD-004', 2, 0], ['PRD-017', 2, 0]]],
+            ['QT-2026-015', 'CUS-0005', '2026-10-14', '2026-11-13', 'Pending Approval', '', [['PRD-005', 10, 0], ['PRD-006', 6, 0], ['PRD-017', 16, 0]]],
+            ['QT-2026-014', 'CUS-0004', '2026-10-12', '2026-11-11', 'Draft', '', [['PRD-008', 6, 0], ['PRD-017', 6, 0]]],
+            ['QT-2026-013', 'CUS-0006', '2026-10-10', '2026-11-09', 'Pending Approval', '', [['PRD-013', 1, 0]]],
             // Quotation historis ini menjadi basis SO dan invoice yang tampil di prototype.
-            ['QT-2026-011','CUS-0002','2026-10-01','2026-10-31','Approved','', [['PRD-010',5,0],['PRD-017',16,0]]],
-            ['QT-2026-010','CUS-0007','2026-09-28','2026-10-28','Approved','', [['PRD-013',1,0]]],
-            ['QT-2026-009','CUS-0005','2026-09-26','2026-10-26','Approved','', [['PRD-005',10,0],['PRD-006',6,0],['PRD-017',16,0]]],
+            ['QT-2026-011', 'CUS-0002', '2026-10-01', '2026-10-31', 'Approved', '', [['PRD-010', 5, 0], ['PRD-017', 16, 0]]],
+            ['QT-2026-010', 'CUS-0007', '2026-09-28', '2026-10-28', 'Approved', '', [['PRD-013', 1, 0]]],
+            ['QT-2026-009', 'CUS-0005', '2026-09-26', '2026-10-26', 'Approved', '', [['PRD-005', 10, 0], ['PRD-006', 6, 0], ['PRD-017', 16, 0]]],
         ];
 
         foreach ($rows as [$number, $customerCode, $date, $validUntil, $status, $notes, $items]) {
@@ -75,8 +77,8 @@ class QuotationSeeder extends Seeder
                 'grand_total' => $this->money($grandTotal),
                 'notes' => $notes ?: null,
                 'status' => $status,
-                'created_at' => $date . ' 09:00:00',
-                'updated_at' => $date . ' 09:00:00',
+                'created_at' => $date.' 09:00:00',
+                'updated_at' => $date.' 09:00:00',
             ];
 
             if ($quotationId) {

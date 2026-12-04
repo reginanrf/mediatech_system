@@ -105,9 +105,7 @@ class MasterDataService
         ],
     ];
 
-    public function __construct(private readonly AuditLogService $audit)
-    {
-    }
+    public function __construct(private readonly AuditLogService $audit) {}
 
     public function definition(string $tab): array
     {
@@ -134,12 +132,12 @@ class MasterDataService
         $column = $definition['code_column'];
 
         $max = $definition['model']::query()
-            ->where($column, 'like', $definition['prefix'] . '%')
+            ->where($column, 'like', $definition['prefix'].'%')
             ->pluck($column)
             ->map(fn (string $code) => (int) preg_replace('/\D/', '', $code))
             ->max() ?? 0;
 
-        return $definition['prefix'] . str_pad((string) ($max + 1), $definition['pad'], '0', STR_PAD_LEFT);
+        return $definition['prefix'].str_pad((string) ($max + 1), $definition['pad'], '0', STR_PAD_LEFT);
     }
 
     public function create(string $tab, array $data, User $actor): Model
@@ -154,7 +152,7 @@ class MasterDataService
             ]);
 
             $this->audit->record($actor, 'CREATE_MASTER_DATA', $definition['entity'], $record->getKey(),
-                $this->displayName($definition, $record) . ' ditambahkan.', [], $record->toArray());
+                $this->displayName($definition, $record).' ditambahkan.', [], $record->toArray());
 
             return $record;
         });
@@ -173,7 +171,7 @@ class MasterDataService
             $record->fill($data)->save();
 
             $this->audit->record($actor, 'UPDATE_MASTER_DATA', $definition['entity'], $record->getKey(),
-                $this->displayName($definition, $record) . ' diperbarui.',
+                $this->displayName($definition, $record).' diperbarui.',
                 array_intersect_key($old, $record->getChanges()), $record->getChanges());
 
             return $record;
@@ -187,11 +185,11 @@ class MasterDataService
 
         return DB::transaction(function () use ($definition, $record, $actor) {
             $wasActive = (bool) $record->is_active;
-            $record->forceFill(['is_active' => !$wasActive])->save();
+            $record->forceFill(['is_active' => ! $wasActive])->save();
 
             $this->audit->record($actor, 'UPDATE_MASTER_DATA', $definition['entity'], $record->getKey(),
-                $this->displayName($definition, $record) . ($wasActive ? ' dinonaktifkan.' : ' diaktifkan.'),
-                ['is_active' => $wasActive], ['is_active' => !$wasActive]);
+                $this->displayName($definition, $record).($wasActive ? ' dinonaktifkan.' : ' diaktifkan.'),
+                ['is_active' => $wasActive], ['is_active' => ! $wasActive]);
 
             return $record;
         });
@@ -204,7 +202,7 @@ class MasterDataService
 
         if ($this->isInUse($definition, $record)) {
             throw ValidationException::withMessages([
-                'deletion_reason' => $this->displayName($definition, $record) . ' masih dipakai data lain, jadi belum bisa dihapus. Nonaktifkan data ini bila tidak ingin dipakai lagi.',
+                'deletion_reason' => $this->displayName($definition, $record).' masih dipakai data lain, jadi belum bisa dihapus. Nonaktifkan data ini bila tidak ingin dipakai lagi.',
             ]);
         }
 
@@ -216,14 +214,14 @@ class MasterDataService
             ])->save();
 
             $this->audit->record($actor, 'SOFT_DELETE_MASTER_DATA', $definition['entity'], $record->getKey(),
-                $this->displayName($definition, $record) . ' dihapus sementara.', [], [], $reason);
+                $this->displayName($definition, $record).' dihapus sementara.', [], [], $reason);
         });
     }
 
     public function displayName(array $definition, Model $record): string
     {
         if ($definition['key'] === 'bank-accounts') {
-            return $record->bank_name . ' ' . $record->account_number;
+            return $record->bank_name.' '.$record->account_number;
         }
 
         return (string) $record->{$definition['name_column']};

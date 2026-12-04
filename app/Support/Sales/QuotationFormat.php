@@ -10,7 +10,7 @@ final class QuotationFormat
     {
         [$whole, $fraction] = explode('.', (string) BigDecimal::of($value)->toScale(2), 2);
 
-        return 'Rp' . preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $whole) . ',' . $fraction;
+        return 'Rp'.preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $whole).','.$fraction;
     }
 
     public static function percent(string $value): string
@@ -18,6 +18,6 @@ final class QuotationFormat
         [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
         $fraction = rtrim($fraction, '0');
 
-        return $whole . ($fraction === '' ? '' : ',' . $fraction) . '%';
+        return $whole.($fraction === '' ? '' : ','.$fraction).'%';
     }
 }

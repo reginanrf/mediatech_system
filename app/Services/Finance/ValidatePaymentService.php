@@ -18,9 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class ValidatePaymentService
 {
-    public function __construct(private readonly AuditLogService $auditLog)
-    {
-    }
+    public function __construct(private readonly AuditLogService $auditLog) {}
 
     public function handle(Payment $payment, User $actor): Payment
     {
@@ -74,8 +72,8 @@ class ValidatePaymentService
                 $newPaidTotal = round($alreadyValidated + (float) $allocation->allocated_amount, 2);
                 if ($newPaidTotal - (float) $invoice->grand_total > 0.009) {
                     throw ValidationException::withMessages([
-                        'payment' => 'Sisa tagihan invoice ' . $invoice->invoice_number
-                            . ' sudah berubah. Pembayaran tidak dapat divalidasi karena akan melebihi total invoice.',
+                        'payment' => 'Sisa tagihan invoice '.$invoice->invoice_number
+                            .' sudah berubah. Pembayaran tidak dapat divalidasi karena akan melebihi total invoice.',
                     ]);
                 }
 
@@ -117,7 +115,7 @@ class ValidatePaymentService
             $cashTransactionNumber = preg_replace('/^PAY-/', 'CSH-', $lockedPayment->payment_number);
             if (CashTransaction::query()->where('transaction_number', $cashTransactionNumber)->exists()) {
                 // Nomor CSH juga dipakai sumber Cash In/Cash Out lain seperti Petty Cash.
-                $cashTransactionNumber = 'CSH-' . now()->format('Y') . '-PAY-' . $lockedPayment->payment_id;
+                $cashTransactionNumber = 'CSH-'.now()->format('Y').'-PAY-'.$lockedPayment->payment_id;
             }
 
             CashTransaction::query()->firstOrCreate(
@@ -128,7 +126,7 @@ class ValidatePaymentService
                     'transaction_type' => CashTransactionType::CASH_IN,
                     'source_type' => CashTransactionSource::PAYMENT,
                     'category' => 'Pembayaran customer',
-                    'description' => 'Pembayaran ' . $invoiceNumbers,
+                    'description' => 'Pembayaran '.$invoiceNumbers,
                     'amount' => $lockedPayment->amount,
                     'bank_account_id' => $lockedPayment->bank_account_id,
                     'petty_cash_id' => null,

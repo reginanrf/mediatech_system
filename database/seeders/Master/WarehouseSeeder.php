@@ -12,7 +12,9 @@ class WarehouseSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         foreach ([
             ['warehouse_code' => 'WH-001', 'warehouse_name' => 'Gudang Utama', 'location' => 'Tangerang'],

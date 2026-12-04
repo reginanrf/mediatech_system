@@ -92,15 +92,19 @@ class GoodsReceiptTest extends InventoryTestCase
         $warehouse = Warehouse::factory()->create();
         $this->actingAs($this->userWithPermissions());
         $this->travelTo(now()->setDate(2026, 12, 31)->setTime(16, 59, 59));
+        $probe = $this->postJson(self::URL.'/goods-receipts', $this->receiptData($product, $warehouse, '1', ['PROBE']))->assertCreated();
+        $reservedId = $probe->json('id') + 2;
+        $reserved = 'GR-2026-'.str_pad($reservedId, 3, '0', STR_PAD_LEFT);
+        $generated = 'GR-2026-'.str_pad($reservedId + 1, 3, '0', STR_PAD_LEFT);
         $manual = $this->receiptData($product, $warehouse, '1', ['MANUAL-UNCHANGED']);
-        $this->postJson(self::URL.'/goods-receipts', [...$manual, 'reference' => 'GR-2026-002'])->assertCreated();
+        $this->postJson(self::URL.'/goods-receipts', [...$manual, 'reference' => $reserved])->assertCreated();
         $data = [...$this->receiptData($product, $warehouse, '2'), 'reference' => null, 'request_key' => (string) Str::uuid()];
-        $first = $this->postJson(self::URL.'/goods-receipts', $data)->assertCreated()->assertJsonPath('number', 'GR-2026-003');
+        $first = $this->postJson(self::URL.'/goods-receipts', $data)->assertCreated()->assertJsonPath('number', $generated);
         $this->travel(2)->seconds();
-        $this->postJson(self::URL.'/goods-receipts', $data)->assertOk()->assertJsonPath('id', $first->json('id'))->assertJsonPath('number', 'GR-2026-003');
+        $this->postJson(self::URL.'/goods-receipts', $data)->assertOk()->assertJsonPath('id', $first->json('id'))->assertJsonPath('number', $generated);
         $this->assertDatabaseHas('product_serials', ['serial_number' => 'MANUAL-UNCHANGED']);
-        $this->assertDatabaseCount('goods_receipts', 2);
-        $this->assertDatabaseCount('product_serials', 3);
+        $this->assertDatabaseCount('goods_receipts', 3);
+        $this->assertDatabaseCount('product_serials', 4);
         $this->postJson(self::URL.'/goods-receipts', [...$data, 'serial_numbers' => ['CHANGED-A', 'CHANGED-B']])->assertUnprocessable()->assertJsonValidationErrors('request_key');
     }
 

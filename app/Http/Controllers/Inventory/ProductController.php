@@ -53,7 +53,7 @@ class ProductController extends MasterDataController
     {
         $product = $this->masterData->toggleActive('products', $product, $request->user());
 
-        return $this->backToIndex($product->product_name . ($product->is_active ? ' diaktifkan.' : ' dinonaktifkan.'));
+        return $this->backToIndex($product->product_name.($product->is_active ? ' diaktifkan.' : ' dinonaktifkan.'));
     }
 
     private function formOptions(?Product $product = null): array

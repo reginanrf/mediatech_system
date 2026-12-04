@@ -12,14 +12,16 @@ class SalesOrderSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $salesId = $this->userId('rafli@meditech.co.id');
         $orders = [
-            ['SO-2026-031','QT-2026-017','2026-10-17','2026-11-03','Processing','284/GA/IX/2026.TRIM','KURIR','Pengiriman dilakukan bertahap.'],
-            ['SO-2026-030','QT-2026-011','2026-10-12','2026-10-18','Completed','283/GA/IX/2026.TRIM','KURIR','Pengiriman selesai.'],
-            ['SO-2026-029','QT-2026-009','2026-10-08','2026-11-08','Open','282/GA/IX/2026.TRIM','KURIR','Menunggu jadwal pengiriman.'],
-            ['SO-2026-027','QT-2026-010','2026-09-30','2026-10-30','Processing','280/GA/IX/2026.TRIM','INSTALASI','Pekerjaan instalasi berjalan.'],
+            ['SO-2026-031', 'QT-2026-017', '2026-10-17', '2026-11-03', 'Processing', '284/GA/IX/2026.TRIM', 'KURIR', 'Pengiriman dilakukan bertahap.'],
+            ['SO-2026-030', 'QT-2026-011', '2026-10-12', '2026-10-18', 'Completed', '283/GA/IX/2026.TRIM', 'KURIR', 'Pengiriman selesai.'],
+            ['SO-2026-029', 'QT-2026-009', '2026-10-08', '2026-11-08', 'Open', '282/GA/IX/2026.TRIM', 'KURIR', 'Menunggu jadwal pengiriman.'],
+            ['SO-2026-027', 'QT-2026-010', '2026-09-30', '2026-10-30', 'Processing', '280/GA/IX/2026.TRIM', 'INSTALASI', 'Pekerjaan instalasi berjalan.'],
         ];
 
         foreach ($orders as [$number, $quotationNumber, $date, $deliveryDate, $status, $reference, $shipment, $notes]) {
@@ -52,8 +54,8 @@ class SalesOrderSeeder extends Seeder
                 'total_amount' => $quotation->grand_total,
                 'grand_total' => $quotation->grand_total,
                 'status' => $status,
-                'created_at' => $date . ' 10:00:00',
-                'updated_at' => $date . ' 10:00:00',
+                'created_at' => $date.' 10:00:00',
+                'updated_at' => $date.' 10:00:00',
                 'cancelled_at' => null,
                 'cancelled_by' => null,
                 'cancellation_reason' => null,

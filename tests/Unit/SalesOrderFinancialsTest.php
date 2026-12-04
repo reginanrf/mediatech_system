@@ -12,8 +12,8 @@ class SalesOrderFinancialsTest extends TestCase
 {
     private function order(array $costs): SalesOrder
     {
-        $order = (new SalesOrder())->setRawAttributes(['grand_total' => '1110000.00', 'tax_amount' => '110000.00', 'other_charges' => '0.00']);
-        $items = collect($costs)->map(fn ($c) => (new SalesOrderItem())->setRawAttributes(['quantity_ordered' => '2.000', 'unit_cost_snapshot' => $c]));
+        $order = (new SalesOrder)->setRawAttributes(['grand_total' => '1110000.00', 'tax_amount' => '110000.00', 'other_charges' => '0.00']);
+        $items = collect($costs)->map(fn ($c) => (new SalesOrderItem)->setRawAttributes(['quantity_ordered' => '2.000', 'unit_cost_snapshot' => $c]));
         $order->setRelation('items', $items);
 
         return $order;
@@ -33,6 +33,4 @@ class SalesOrderFinancialsTest extends TestCase
         $this->assertNull($r['cost']);
         $this->assertNull($r['profit']);
     }
-
-
 }

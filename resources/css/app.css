@@ -1,35 +1,24 @@
 @import "tailwindcss";
 @import "./ui.css";
 @import "./inventory.css";
+@import "./operations.css";
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
-/* Font lokal sesuai pedoman /agent: Montserrat (heading), Inter (body) */
 @font-face {
-    font-family: "Montserrat";
-    src: url("/fonts/montserrat/Montserrat-Variable.woff2") format("woff2");
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Inter";
-    src: url("/fonts/inter/Inter-Variable.woff2") format("woff2");
-    font-weight: 100 900;
+    font-family: "Plus Jakarta Sans";
+    src: url("/fonts/plus-jakarta-sans/PlusJakartaSans.ttf") format("truetype");
+    font-weight: 200 800;
     font-style: normal;
     font-display: swap;
 }
 
 @theme {
-    --font-sans:
-        "Inter", ui-sans-serif, system-ui, sans-serif,
-        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
-        "Noto Color Emoji";
-    --font-heading: "Montserrat", "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-sans);
 
     /* PRIMARY */
 

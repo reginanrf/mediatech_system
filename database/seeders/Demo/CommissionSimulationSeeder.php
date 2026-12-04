@@ -12,7 +12,9 @@ class CommissionSimulationSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $salespersonId = $this->userId('rafli@meditech.co.id');
         $rules = DB::table('commission_rules')->where('is_active', true)->orderBy('priority')->get();
@@ -35,13 +37,12 @@ class CommissionSimulationSeeder extends Seeder
             // Pilih satu aturan berdasarkan nilai basis dan priority. Aturan profit diprioritaskan jika memenuhi ambang.
             $basisType = $profit >= 10000000 ? 'gross_profit' : 'sales';
             $basisAmount = $basisType === 'gross_profit' ? $profit : $revenue;
-            $selectedRule = $rules->filter(fn ($rule) =>
-                $rule->basis_type === $basisType
+            $selectedRule = $rules->filter(fn ($rule) => $rule->basis_type === $basisType
                 && (float) $rule->minimum_basis_amount <= $basisAmount
                 && ($rule->maximum_basis_amount === null || (float) $rule->maximum_basis_amount >= $basisAmount)
             )->sortByDesc('priority')->first();
 
-            if (!$selectedRule) {
+            if (! $selectedRule) {
                 continue;
             }
 
@@ -59,7 +60,7 @@ class CommissionSimulationSeeder extends Seeder
                     'commission_value_snapshot' => number_format((float) $selectedRule->commission_value, 4, '.', ''),
                     'commission_amount' => $this->money($commissionAmount),
                     'status' => 'Calculated',
-                    'calculated_at' => $order->order_date . ' 17:00:00',
+                    'calculated_at' => $order->order_date.' 17:00:00',
                     'approved_by' => null,
                     'approved_at' => null,
                     'paid_at' => null,

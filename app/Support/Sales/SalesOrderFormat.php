@@ -7,7 +7,7 @@ final class SalesOrderFormat
     /** Kuantitas decimal(18,3) ditampilkan tanpa nol di belakang koma ("10.000" -> "10"). */
     public static function quantity(string $value): string
     {
-        if (!str_contains($value, '.')) {
+        if (! str_contains($value, '.')) {
             return $value;
         }
 

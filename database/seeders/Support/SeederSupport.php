@@ -15,7 +15,7 @@ trait SeederSupport
     protected function idBy(string $table, string $column, mixed $value, string $idColumn): int
     {
         $id = DB::table($table)->where($column, $value)->value($idColumn);
-        if (!$id) {
+        if (! $id) {
             throw new RuntimeException("Data {$table}.{$column}={$value} belum tersedia. Periksa urutan seeder.");
         }
 
@@ -84,8 +84,9 @@ trait SeederSupport
 
     protected function isDemoEnvironment(): bool
     {
-        if (!app()->environment(['local', 'testing'])) {
-            $this->command?->warn(static::class . ' dilewati. Seeder data demo hanya boleh dijalankan di local/testing.');
+        if (! app()->environment(['local', 'testing'])) {
+            $this->command?->warn(static::class.' dilewati. Seeder data demo hanya boleh dijalankan di local/testing.');
+
             return false;
         }
 

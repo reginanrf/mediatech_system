@@ -1,0 +1,126 @@
+<?php
+
+namespace Tests\Feature\Operations;
+
+use App\Models\Sales\SalesOrder;
+use App\Models\Sales\SalesOrderItem;
+use App\Models\User;
+use App\Services\Finance\OrderProfitQuery;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class PrototypeIntegrationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        $this->seed();
+        $this->actingAs(User::where('email', 'mirachel@meditech.co.id')->firstOrFail());
+    }
+
+    public function test_seeded_operational_pages_render_from_the_internal_domain(): void
+    {
+        foreach (['dashboard', 'quotations.index', 'customer-pos.index', 'sales-orders.index', 'invoices.index',
+            'payments.index', 'cash-flow.index', 'petty-cash.index', 'profit.index', 'commissions.index',
+            'supplier-pos.index', 'goods-receipts.index', 'inventory.index', 'delivery-notes.index', 'master-data.index',
+            'admin.users.index', 'admin.roles.index', 'app-settings.index', 'cms.pages.index', 'admin.audit-logs.index'] as $name) {
+            $response = $this->followingRedirects()->get(route($name));
+            $this->assertSame(200, $response->getStatusCode(), $name);
+            $response->assertSee('aria-label="Menu aplikasi"', false);
+        }
+    }
+
+    public function test_only_authorized_roles_can_change_the_default_tax(): void
+    {
+        $this->actingAs(User::where('email', 'rafli@meditech.co.id')->firstOrFail());
+        $this->get(route('app-settings.index'))->assertOk();
+        $this->put(route('app-settings.update'), ['tax_rate' => '7.5'])->assertForbidden();
+        $this->actingAs(User::where('email', 'regina@meditech.co.id')->firstOrFail());
+        $this->put(route('app-settings.update'), ['tax_rate' => '7.5'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('company_document_settings', ['document_type' => 'quotation', 'default_tax_rate' => 7.5]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'UPDATE_TAX', 'entity_name' => 'APP_SETTINGS']);
+    }
+
+    public function test_posting_petty_cash_twice_creates_one_cash_flow_entry(): void
+    {
+        $data = ['transaction_type' => 'Pengeluaran', 'category' => 'Transportasi', 'description' => 'Uji posting petty cash',
+            'transaction_date' => today()->toDateString(), 'amount' => 150000, 'payment_method' => 'Tunai'];
+        $this->post(route('petty-cash.store'), $data)->assertSessionHasNoErrors();
+        $id = DB::table('petty_cash_transactions')->where('description', $data['description'])->value('petty_cash_id');
+        $this->put(route('petty-cash.update', $id), [...$data, 'amount' => 170000])->assertSessionHasNoErrors();
+        $this->post(route('petty-cash.post', $id))->assertSessionHasNoErrors();
+        $this->post(route('petty-cash.post', $id))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('cash_transactions', ['petty_cash_id' => $id, 'amount' => 170000, 'transaction_type' => 'Cash Out']);
+        $this->assertSame(1, DB::table('cash_transactions')->where('petty_cash_id', $id)->count());
+        $this->delete(route('petty-cash.destroy', $id), ['reason' => 'Uji'])->assertSessionHasErrors('status');
+    }
+
+    public function test_warehouse_registers_serials_before_stock_can_be_issued(): void
+    {
+        $product = DB::table('products')->where('sku', 'PRD-001')->value('product_id');
+        $warehouse = DB::table('warehouses')->value('warehouse_id');
+        $data = ['supplier_name' => 'Supplier serial', 'items' => [['description' => 'Desktop', 'quantity' => 1, 'unit_cost' => 100]]];
+        $this->post(route('supplier-pos.store'), $data)->assertSessionHasNoErrors();
+        $po = DB::table('supplier_purchase_orders')->where('supplier_name', $data['supplier_name'])->value('id');
+        $data['items'][0]['unit_cost'] = 90;
+        $this->put(route('supplier-pos.draft.update', $po), $data)->assertSessionHasNoErrors();
+        $this->patch(route('supplier-pos.update', $po), ['status' => 'Sent'])->assertSessionHasNoErrors();
+        $line = DB::table('supplier_purchase_order_items')->where('supplier_po_id', $po)->first();
+        $this->post(route('goods-receipts.store'), ['product_id' => $product, 'warehouse_id' => $warehouse, 'quantity' => 1,
+            'await_serials' => 1, 'supplier_po_item_id' => $line->id, 'request_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
+        $item = DB::table('goods_receipt_items')->where('supplier_po_item_id', $line->id)->first();
+        $this->assertDatabaseHas('goods_receipts', ['receipt_id' => $item->receipt_id, 'status' => 'Draft']);
+        $this->assertDatabaseMissing('stock_movements', ['receipt_item_id' => $item->receipt_item_id]);
+        $this->post(route('goods-receipts.serials', $item->receipt_id), ['serial_text' => 'SERIAL-TEST-001'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('goods_receipts', ['receipt_id' => $item->receipt_id, 'status' => 'Posted']);
+        $this->assertDatabaseHas('stock_movements', ['receipt_item_id' => $item->receipt_item_id, 'quantity' => 1]);
+        $this->assertDatabaseHas('product_serials', ['serial_number' => 'SERIAL-TEST-001', 'warehouse_id' => $warehouse]);
+        $this->put(route('supplier-pos.draft.update', $po), $data)->assertSessionHasErrors('status');
+    }
+
+    public function test_supplier_order_is_received_partially_and_retries_do_not_duplicate_stock(): void
+    {
+        $so = SalesOrder::factory()->create(['grand_total' => '1000.00']);
+        $item = SalesOrderItem::factory()->create(['sales_order_id' => $so->getKey(), 'product_id' => null, 'product_code_snapshot' => null,
+            'item_kind_snapshot' => 'Barang', 'quantity_ordered' => 3]);
+        $profit = fn () => app(OrderProfitQuery::class)->orders()->where('s.sales_order_id', $so->getKey())->first();
+        $this->post(route('supplier-pos.store'), ['supplier_name' => 'Supplier uji', 'sales_order_id' => $so->getKey(), 'items' => [
+            ['so_item_id' => $item->getKey(), 'description' => 'CCTV', 'quantity' => 3, 'unit_cost' => '120.50'],
+        ]])->assertSessionHasNoErrors();
+        $order = DB::table('supplier_purchase_orders')->where('supplier_name', 'Supplier uji')->first();
+        $this->assertNull($profit()->estimated_profit);
+        $this->patch(route('supplier-pos.update', $order->id), ['status' => 'Sent'])->assertSessionHasNoErrors();
+        $line = DB::table('supplier_purchase_order_items')->where('supplier_po_id', $order->id)->first();
+        $payload = ['supplier_po_item_id' => $line->id, 'product_id' => DB::table('products')->where('sku', 'PRD-011')->value('product_id'),
+            'warehouse_id' => DB::table('warehouses')->value('warehouse_id'), 'quantity' => 2, 'request_key' => (string) Str::uuid()];
+        $this->post(route('goods-receipts.store'), $payload)->assertSessionHasNoErrors();
+        $this->post(route('goods-receipts.store'), $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('supplier_purchase_orders', ['id' => $order->id, 'status' => 'Partially Received']);
+        $this->assertSame(1, DB::table('goods_receipt_items')->where('supplier_po_item_id', $line->id)->count());
+        $this->assertDatabaseHas('goods_receipt_items', ['supplier_po_item_id' => $line->id, 'unit_cost' => '120.50', 'quantity_received' => 2]);
+        $payload['request_key'] = (string) Str::uuid();
+        $this->post(route('goods-receipts.store'), $payload)->assertSessionHasErrors('supplier_po_item_id');
+        $payload['quantity'] = 1;
+        $this->post(route('goods-receipts.store'), $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('supplier_purchase_orders', ['id' => $order->id, 'status' => 'Completed']);
+        $this->assertEquals(638.5, $profit()->estimated_profit);
+        $this->assertNull($profit()->received_profit);
+        $this->assertEquals($payload['product_id'], $item->fresh()->product_id);
+        $sources = DB::table('goods_receipt_items')->where('supplier_po_item_id', $line->id)->orderBy('receipt_item_id')->get();
+        foreach ($sources as $source) {
+            $delivery = ['request_key' => (string) Str::uuid(), 'sales_order_id' => $so->getKey(), 'items' => [[
+                'so_item_id' => $item->getKey(), 'quantity' => (int) $source->quantity_received, 'warehouse_id' => $payload['warehouse_id'],
+                'source_receipt_item_id' => $source->receipt_item_id, 'serial_ids' => [],
+            ]]];
+            $this->postJson(route('inventory.goods-issues.store'), $delivery)->assertCreated();
+            $this->postJson(route('inventory.goods-issues.store'), $delivery)->assertOk();
+        }
+        $this->assertEquals(638.5, $profit()->received_profit);
+        $this->assertSame('Completed', $so->fresh()->status);
+    }
+}

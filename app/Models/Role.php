@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Role extends Model
 {
     protected $table = 'roles';
+
     protected $primaryKey = 'role_id';
 
     protected $fillable = [

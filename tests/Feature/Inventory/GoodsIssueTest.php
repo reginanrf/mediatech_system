@@ -10,6 +10,7 @@ use App\Models\Sales\SalesOrderItem;
 use App\Services\Audit\AuditLogService;
 use App\Services\Inventory\UpdateStockService;
 use Database\Factories\Inventory\StockMovementFactory;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
@@ -111,6 +112,13 @@ class GoodsIssueTest extends InventoryTestCase
         $negativeWarehouse = Warehouse::factory()->create();
         StockMovementFactory::new()->create([...$position, 'warehouse_id' => $negativeWarehouse->getKey(), 'quantity' => '1', 'movement_type' => 'ADJUSTMENT_OUT']);
         $corruptWarehouse = Warehouse::factory()->create();
+        if (DB::getDriverName() === 'mysql') {
+            // On MySQL the ledger itself must reject the corrupt historical fixture.
+            $this->postJson(self::URL.'/goods-issues', $this->issueData([...$s, 'warehouse' => $negativeWarehouse], '1'))
+                ->assertUnprocessable()->assertJsonValidationErrors('items.0.quantity');
+            $this->expectException(QueryException::class);
+            $this->expectExceptionMessage('chk_stock_movement_quantity');
+        }
         StockMovementFactory::new()->create([...$position, 'warehouse_id' => $corruptWarehouse->getKey(), 'quantity' => '-1', 'movement_type' => 'ADJUSTMENT_OUT']);
 
         foreach ([$negativeWarehouse, $corruptWarehouse] as $affected) {

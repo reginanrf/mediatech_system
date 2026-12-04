@@ -3,15 +3,16 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
     protected $table = 'users';
+
     protected $primaryKey = 'user_id';
 
     protected $fillable = [
@@ -52,7 +53,7 @@ class User extends Authenticatable
 
     public function isSuperAdmin(): bool
     {
-        if (!$this->exists || !$this->is_active) {
+        if (! $this->exists || ! $this->is_active) {
             return false;
         }
 
@@ -65,7 +66,7 @@ class User extends Authenticatable
 
     public function hasPermissionTo(string $permissionCode): bool
     {
-        if (!$this->exists || !$this->is_active) {
+        if (! $this->exists || ! $this->is_active) {
             return false;
         }
 

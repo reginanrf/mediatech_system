@@ -21,6 +21,7 @@ class CustomerPurchaseOrderService
 {
     /** Disk privat: lampiran tidak boleh dapat diakses langsung lewat URL publik. */
     public const DISK = 'local';
+
     public const DIRECTORY = 'customer-po';
 
     public function __construct(
@@ -81,7 +82,7 @@ class CustomerPurchaseOrderService
      * Buat SO dari Customer PO. Hubungan PO-SO diturunkan dari quotation_id sehingga tidak
      * ada kolom yang perlu diperbarui.
      *
-     * @param array{order_date: string, delivery_date: string, shipment_method: string, ship_to_name?: ?string, ship_to_address?: ?string, peripheral_notes?: ?string} $data
+     * @param  array{order_date: string, delivery_date: string, shipment_method: string, ship_to_name?: ?string, ship_to_address?: ?string, peripheral_notes?: ?string}  $data
      */
     public function createSalesOrder(CustomerPurchaseOrder $cpo, array $data, User $actor): SalesOrder
     {

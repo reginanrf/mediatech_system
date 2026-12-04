@@ -12,7 +12,9 @@ class ProductCategorySeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $categories = [
             ['category_code' => 'CAT-HW', 'category_name' => 'Hardware'],

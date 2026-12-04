@@ -12,14 +12,16 @@ class InvoiceSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $financeId = $this->userId('ica@meditech.co.id');
         $invoices = [
-            ['INV-2026-024','SO-2026-029','2026-10-16','2026-10-30','Termin','Partially Paid','Invoice untuk pengiriman bertahap.'],
-            ['INV-2026-023','SO-2026-031','2026-10-15','2026-10-29','Termin','Paid','Pembayaran telah tervalidasi.'],
-            ['INV-2026-022','SO-2026-027','2026-10-12','2026-10-26','Termin','Outstanding','Menunggu pembayaran customer.'],
-            ['INV-2026-021','SO-2026-030','2026-10-01','2026-10-15','Barang keluar','Overdue','Melewati tanggal jatuh tempo.'],
+            ['INV-2026-024', 'SO-2026-029', '2026-10-16', '2026-10-30', 'Termin', 'Partially Paid', 'Invoice untuk pengiriman bertahap.'],
+            ['INV-2026-023', 'SO-2026-031', '2026-10-15', '2026-10-29', 'Termin', 'Paid', 'Pembayaran telah tervalidasi.'],
+            ['INV-2026-022', 'SO-2026-027', '2026-10-12', '2026-10-26', 'Termin', 'Outstanding', 'Menunggu pembayaran customer.'],
+            ['INV-2026-021', 'SO-2026-030', '2026-10-01', '2026-10-15', 'Barang keluar', 'Overdue', 'Melewati tanggal jatuh tempo.'],
         ];
 
         foreach ($invoices as [$number, $soNumber, $invoiceDate, $dueDate, $type, $status, $notes]) {
@@ -50,8 +52,8 @@ class InvoiceSeeder extends Seeder
                 'status' => $status,
                 'total_amount' => $order->grand_total,
                 'notes' => $notes,
-                'created_at' => $invoiceDate . ' 10:30:00',
-                'updated_at' => $invoiceDate . ' 10:30:00',
+                'created_at' => $invoiceDate.' 10:30:00',
+                'updated_at' => $invoiceDate.' 10:30:00',
             ];
 
             DB::table('invoices')->updateOrInsert(['invoice_number' => $number], $values);

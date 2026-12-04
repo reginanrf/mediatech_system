@@ -28,7 +28,7 @@ class BankAccountController extends MasterDataController
 
     public function create(): View
     {
-        return $this->formView(new BankAccount(), $this->formOptions());
+        return $this->formView(new BankAccount, $this->formOptions());
     }
 
     public function store(StoreBankAccountRequest $request): RedirectResponse

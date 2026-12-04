@@ -1,4 +1,6 @@
-@extends('layouts.app')
+@extends('admin.layouts.layout')
+@section('page_title', 'Quotation')
+@section('page_breadcrumb', 'Sales & finance')
 @section('content')
     <div class="mx-auto max-w-6xl space-y-5 px-4 py-6">
         <div>

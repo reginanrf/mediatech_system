@@ -11,6 +11,8 @@ class PermissionSeeder extends Seeder
     {
         // Kode modul menggunakan snake_case untuk database; label UI boleh memakai tanda hubung.
         $modules = [
+            'customer_pos' => ['read', 'create'],
+            'supplier_pos' => ['read', 'create', 'update'],
             'dashboard' => ['read', 'export'],
             'quotations' => ['read', 'create', 'update', 'soft_delete', 'restore', 'permanent_delete', 'approve', 'export'],
             'sales_orders' => ['read', 'create', 'update', 'cancel', 'cancel_override', 'approve', 'export'],
@@ -38,16 +40,16 @@ class PermissionSeeder extends Seeder
 
         foreach ($modules as $module => $operations) {
             foreach ($operations as $operation) {
-                $code = $module . '.' . $operation;
+                $code = $module.'.'.$operation;
                 DB::table('permissions')->updateOrInsert(
                     ['permission_code' => $code],
                     [
                         'module_code' => $module,
                         'operation_code' => $operation,
-                        'description' => ($labels[$operation] ?? $operation) . ' pada modul ' . ucwords(str_replace('_', ' ', $module)),
+                        'description' => ($labels[$operation] ?? $operation).' pada modul '.ucwords(str_replace('_', ' ', $module)),
                         // Penetapan role dan pengelolaan role adalah izin istimewa;
                         // hanya Super Admin menerimanya melalui RolePermissionSeeder.
-                        'is_assignable' => !(($module === 'users' && $operation === 'assign_roles') || $module === 'role_management'),
+                        'is_assignable' => ! (($module === 'users' && $operation === 'assign_roles') || $module === 'role_management'),
                         'is_destructive_operation' => in_array($operation, ['delete', 'soft_delete', 'permanent_delete', 'cancel', 'cancel_override', 'reverse', 'assign_roles'], true),
                         'is_active' => true,
                     ]

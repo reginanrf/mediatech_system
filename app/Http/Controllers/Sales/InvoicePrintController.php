@@ -12,9 +12,7 @@ class InvoicePrintController extends Controller
 {
     use AuthorizesRequests;
 
-    public function __construct(private readonly BuildPrintDocumentDataService $printData)
-    {
-    }
+    public function __construct(private readonly BuildPrintDocumentDataService $printData) {}
 
     public function __invoke(Invoice $invoice): View
     {

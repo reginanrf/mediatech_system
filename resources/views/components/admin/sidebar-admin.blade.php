@@ -22,7 +22,6 @@
                         'icon' => 'i-dashboard',
                         'permission' => 'dashboard.read',
                         'route' => 'dashboard',
-                        'fallback' => '/dashboard',
                         'active' => ['dashboard'],
                     ],
                 ],
@@ -35,16 +34,21 @@
                         'icon' => 'i-quotation',
                         'permission' => 'quotations.read',
                         'route' => 'quotations.index',
-                        'fallback' => '/quotations',
                         'active' => ['quotations.*'],
                         'count' => $pendingQuotationsCount ?? null,
+                    ],
+                    [
+                        'label' => 'Customer PO',
+                        'icon' => 'i-order',
+                        'permission' => 'customer_pos.read',
+                        'route' => 'customer-pos.index',
+                        'active' => ['customer-pos.*'],
                     ],
                     [
                         'label' => 'Sales Order',
                         'icon' => 'i-order',
                         'permission' => 'sales_orders.read',
                         'route' => 'sales-orders.index',
-                        'fallback' => '/sales-orders',
                         'active' => ['sales-orders.*'],
                     ],
                     [
@@ -52,7 +56,6 @@
                         'icon' => 'i-invoice',
                         'permission' => 'invoices.read',
                         'route' => 'invoices.index',
-                        'fallback' => '/invoices',
                         'active' => ['invoices.*'],
                     ],
                     [
@@ -60,7 +63,6 @@
                         'icon' => 'i-payment',
                         'permission' => 'payments.read',
                         'route' => 'payments.index',
-                        'fallback' => '/payments',
                         'active' => ['payments.*'],
                     ],
                     [
@@ -68,7 +70,6 @@
                         'icon' => 'i-swap',
                         'permission' => 'cash_flow.read',
                         'route' => 'cash-flow.index',
-                        'fallback' => '/cash-flow',
                         'active' => ['cash-flow.*'],
                     ],
                     [
@@ -76,7 +77,6 @@
                         'icon' => 'i-payment',
                         'permission' => 'petty_cash.read',
                         'route' => 'petty-cash.index',
-                        'fallback' => '/petty-cash',
                         'active' => ['petty-cash.*'],
                     ],
                     [
@@ -84,7 +84,6 @@
                         'icon' => 'i-trend',
                         'permission' => 'profit.read',
                         'route' => 'profit.index',
-                        'fallback' => '/profit',
                         'active' => ['profit.*'],
                     ],
                     [
@@ -92,28 +91,56 @@
                         'icon' => 'i-users',
                         'permission' => 'commissions.read',
                         'route' => 'commissions.index',
-                        'fallback' => '/commissions',
                         'active' => ['commissions.*'],
                     ],
                 ],
             ],
             [
-                'label' => 'Operations',
+                'label' => 'Purchasing',
                 'items' => [
+                    [
+                        'label' => 'Supplier PO',
+                        'icon' => 'i-order',
+                        'permission' => 'supplier_pos.read',
+                        'route' => 'supplier-pos.index',
+                        'active' => ['supplier-pos.*'],
+                    ],
+                ],
+            ],
+            [
+                'label' => 'Warehouse',
+                'items' => [
+                    [
+                        'label' => 'Penerimaan Barang',
+                        'icon' => 'i-inventory',
+                        'permission' => 'inventory.read',
+                        'route' => 'goods-receipts.index',
+                        'active' => ['goods-receipts.*'],
+                    ],
                     [
                         'label' => 'Inventory',
                         'icon' => 'i-inventory',
                         'permission' => 'inventory.read',
                         'route' => 'inventory.index',
-                        'fallback' => '/inventory',
                         'active' => ['inventory.*'],
                     ],
+                    [
+                        'label' => 'Delivery Note',
+                        'icon' => 'i-order',
+                        'permission' => 'inventory.read',
+                        'route' => 'delivery-notes.index',
+                        'active' => ['delivery-notes.*'],
+                    ],
+                ],
+            ],
+            [
+                'label' => 'Data & Reference',
+                'items' => [
                     [
                         'label' => 'Master Data',
                         'icon' => 'i-database',
                         'permission' => 'master_data.read',
                         'route' => 'master-data.index',
-                        'fallback' => '/master-data',
                         'active' => ['master-data.*'],
                     ],
                 ],
@@ -126,7 +153,6 @@
                         'icon' => 'i-users',
                         'permission' => 'users.read',
                         'route' => 'admin.users.index',
-                        'fallback' => '/admin/users',
                         'active' => ['admin.users.*'],
                     ],
                     [
@@ -134,15 +160,20 @@
                         'icon' => 'i-users',
                         'permission' => 'role_management.read',
                         'route' => 'admin.roles.index',
-                        'fallback' => '/admin/roles',
                         'active' => ['admin.roles.*'],
+                    ],
+                    [
+                        'label' => 'Pengaturan Aplikasi',
+                        'icon' => 'i-database',
+                        'permission' => 'dashboard.read',
+                        'route' => 'app-settings.index',
+                        'active' => ['app-settings.*'],
                     ],
                     [
                         'label' => 'CMS Content',
                         'icon' => 'i-cms',
                         'permission' => 'cms.read',
                         'route' => 'cms.pages.index',
-                        'fallback' => '/cms',
                         'active' => ['cms.*'],
                     ],
                     [
@@ -150,7 +181,6 @@
                         'icon' => 'i-audit',
                         'permission' => 'audit.read',
                         'route' => 'admin.audit-logs.index',
-                        'fallback' => '/admin/audit-logs',
                         'active' => ['admin.audit-logs.*'],
                     ],
                 ],
@@ -167,17 +197,14 @@
                 );
             @endphp
             @if ($visibleItems->isNotEmpty())
-                <div class="px-[11px] pb-2 pt-[14px] text-[11px] font-bold text-[#a1a1a1]">{{ $group['label'] }}</div>
+                <details class="group/nav" @if ($visibleItems->contains(fn ($item) => request()->routeIs(...$item['active']))) open @endif>
+                <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-3 text-xs font-bold text-neutral-600 hover:text-primary-600">
+                    {{ $group['label'] }} <span class="transition-transform group-open/nav:rotate-90" aria-hidden="true">&#8250;</span>
+                </summary>
                 @foreach ($visibleItems as $item)
                     @php
-                        $fallbackPath = trim($item['fallback'], '/');
-                        $isActive =
-                            collect($item['active'])->contains(fn($pattern) => request()->routeIs($pattern)) ||
-                            request()->is($fallbackPath) ||
-                            request()->is($fallbackPath . '/*');
-                        $href = \Illuminate\Support\Facades\Route::has($item['route'])
-                            ? route($item['route'])
-                            : url($item['fallback']);
+                        $isActive = request()->routeIs(...$item['active']);
+                        $href = route($item['route']);
                     @endphp
                     <a href="{{ $href }}" {{ $isActive ? 'aria-current=page' : '' }}
                         class="relative mb-[2px] flex items-center gap-3 rounded-lg px-[11px] py-[9px] text-[13px] transition-colors duration-150 {{ $isActive ? 'bg-[#e7e9f6] font-bold text-[#0d21a1] before:absolute before:-left-3 before:top-[9px] before:bottom-[9px] before:w-[3px] before:rounded-r before:bg-[#eec643]' : 'font-medium text-[#525252] hover:bg-[#f5f6fb] hover:text-[#0d21a1]' }}">
@@ -192,6 +219,7 @@
                         @endif
                     </a>
                 @endforeach
+                </details>
             @endif
         @endforeach
     </nav>

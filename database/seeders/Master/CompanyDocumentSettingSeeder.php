@@ -12,10 +12,15 @@ class CompanyDocumentSettingSeeder extends Seeder
 
     public function run(): void
     {
-        if (!$this->isDemoEnvironment()) return;
+        if (! $this->isDemoEnvironment()) {
+            return;
+        }
 
         $userId = DB::table('users')->where('email', 'mirachel@meditech.co.id')->value('user_id');
         foreach (['quotation', 'sales_order', 'invoice'] as $type) {
+            if (DB::table('company_document_settings')->where('document_type', $type)->exists()) {
+                continue;
+            }
             DB::table('company_document_settings')->updateOrInsert(
                 ['document_type' => $type],
                 [
@@ -28,8 +33,8 @@ class CompanyDocumentSettingSeeder extends Seeder
                     'quotation_title' => 'PENAWARAN',
                     'sales_order_title' => 'SALES ORDER',
                     'invoice_title' => 'INVOICE',
-                    'default_tax_label' => 'PPN (11%)',
-                    'default_tax_rate' => 11.0000,
+                    'default_tax_label' => 'PPN (12%)',
+                    'default_tax_rate' => 12.0000,
                     'default_payment_terms' => 'Net 30',
                     'footer_notes' => 'Terima kasih atas kepercayaan Anda.',
                     'signature_label' => 'Bagian Penjualan',

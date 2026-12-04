@@ -7,9 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 class BuildPrintDocumentDataService
 {
-    public function __construct(private readonly InvoiceQueryService $invoices)
-    {
-    }
+    public function __construct(private readonly InvoiceQueryService $invoices) {}
 
     public function forInvoice(Invoice $invoice): array
     {

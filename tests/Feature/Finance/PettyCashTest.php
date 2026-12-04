@@ -5,8 +5,8 @@ namespace Tests\Feature\Finance;
 use App\Models\Finance\PettyCashTransaction;
 use App\Models\User;
 use Database\Seeders\System\PermissionSeeder;
-use Database\Seeders\System\RoleSeeder;
 use Database\Seeders\System\RolePermissionSeeder;
+use Database\Seeders\System\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -30,7 +30,7 @@ class PettyCashTest extends TestCase
     private function createUserWithRole(string $email, string $roleName): User
     {
         $userId = DB::table('users')->insertGetId([
-            'name' => 'Test ' . $roleName,
+            'name' => 'Test '.$roleName,
             'email' => $email,
             'password' => Hash::make('password'),
             'is_active' => true,
@@ -74,7 +74,7 @@ class PettyCashTest extends TestCase
 
     public function test_guest_cannot_access_petty_cash(): void
     {
-        $this->get(self::INTERNAL_HOST . '/petty-cash')->assertRedirect(self::INTERNAL_HOST . '/login');
+        $this->get(self::INTERNAL_HOST.'/petty-cash')->assertRedirect(self::INTERNAL_HOST.'/login');
     }
 
     public function test_user_without_permission_gets_403(): void
@@ -82,7 +82,7 @@ class PettyCashTest extends TestCase
         $user = $this->createUserWithRole('sales@test.local', 'Sales');
 
         $this->actingAs($user)
-            ->get(self::INTERNAL_HOST . '/petty-cash')
+            ->get(self::INTERNAL_HOST.'/petty-cash')
             ->assertForbidden();
     }
 
@@ -92,7 +92,7 @@ class PettyCashTest extends TestCase
 
         $this->createPettyCash();
 
-        $response = $this->actingAs($user)->get(self::INTERNAL_HOST . '/petty-cash');
+        $response = $this->actingAs($user)->get(self::INTERNAL_HOST.'/petty-cash');
 
         $response->assertOk();
         $response->assertSee('Petty Cash');
@@ -106,7 +106,7 @@ class PettyCashTest extends TestCase
         $this->createPettyCash(['transaction_number' => 'PC-2026-001', 'transaction_type' => 'Pengeluaran']);
         $this->createPettyCash(['transaction_number' => 'PC-2026-002', 'transaction_type' => 'Pemasukan', 'amount' => 250000]);
 
-        $response = $this->actingAs($user)->get(self::INTERNAL_HOST . '/petty-cash?type=Pemasukan');
+        $response = $this->actingAs($user)->get(self::INTERNAL_HOST.'/petty-cash?type=Pemasukan');
 
         $response->assertOk();
         $response->assertSee('PC-2026-002');
@@ -119,7 +119,7 @@ class PettyCashTest extends TestCase
 
         $this->createPettyCash(['deleted_at' => now(), 'deleted_by' => DB::table('users')->value('user_id'), 'deletion_reason' => 'Test']);
 
-        $response = $this->actingAs($user)->get(self::INTERNAL_HOST . '/petty-cash/trash');
+        $response = $this->actingAs($user)->get(self::INTERNAL_HOST.'/petty-cash/trash');
 
         $response->assertOk();
         $response->assertSee('Sampah');

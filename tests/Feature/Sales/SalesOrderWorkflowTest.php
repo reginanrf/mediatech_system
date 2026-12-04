@@ -26,10 +26,15 @@ class SalesOrderWorkflowTest extends TestCase
     use RefreshDatabase;
 
     private User $canCancel;
+
     private User $canOverride;
+
     private User $readOnly;
+
     private User $nobody;
+
     private int $customerId;
+
     private int $quotationSeq = 0;
 
     protected function setUp(): void

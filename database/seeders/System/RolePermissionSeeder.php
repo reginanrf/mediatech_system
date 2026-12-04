@@ -17,7 +17,9 @@ class RolePermissionSeeder extends Seeder
 
         $grant = [
             'Super Admin' => $allPermissionCodes,
+            'Purchasing' => ['dashboard.read', 'sales_orders.read', 'supplier_pos.read', 'supplier_pos.create', 'supplier_pos.update', 'master_data.read'],
             'Sales' => [
+                'customer_pos.read', 'customer_pos.create',
                 'dashboard.read', 'dashboard.export',
                 'quotations.read', 'quotations.create', 'quotations.update', 'quotations.soft_delete', 'quotations.restore', 'quotations.export',
                 'sales_orders.read', 'sales_orders.create', 'sales_orders.update', 'sales_orders.cancel', 'sales_orders.export',
@@ -25,6 +27,7 @@ class RolePermissionSeeder extends Seeder
                 'commissions.read',
             ],
             'Manager' => [
+                'customer_pos.read', 'supplier_pos.read', 'commissions.create', 'commissions.update',
                 'dashboard.read', 'dashboard.export',
                 'quotations.read', 'quotations.create', 'quotations.update', 'quotations.approve', 'quotations.export',
                 'sales_orders.read', 'sales_orders.create', 'sales_orders.update', 'sales_orders.export',
@@ -33,6 +36,7 @@ class RolePermissionSeeder extends Seeder
                 'commissions.read', 'commissions.read_all', 'commissions.export',
             ],
             'Warehouse' => [
+                'supplier_pos.read',
                 'dashboard.read', 'dashboard.export',
                 'sales_orders.read',
                 'inventory.read', 'inventory.create', 'inventory.update', 'inventory.post', 'inventory.export',
@@ -67,7 +71,7 @@ class RolePermissionSeeder extends Seeder
         foreach ($grant as $roleName => $codes) {
             $roleId = $this->roleId($roleName);
             foreach (array_unique($codes) as $code) {
-                if (!$permissions->has($code)) {
+                if (! $permissions->has($code)) {
                     continue;
                 }
                 DB::table('role_permissions')->updateOrInsert(

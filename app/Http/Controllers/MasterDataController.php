@@ -19,9 +19,7 @@ abstract class MasterDataController extends Controller
 {
     public const PER_PAGE_OPTIONS = [10, 25, 50];
 
-    public function __construct(protected readonly MasterDataService $masterData)
-    {
-    }
+    public function __construct(protected readonly MasterDataService $masterData) {}
 
     /** Kunci tab sesuai MasterDataService, misalnya `customers`. */
     abstract protected function tab(): string;
@@ -35,7 +33,7 @@ abstract class MasterDataController extends Controller
         if ($search !== '') {
             $query->where(function (Builder $builder) use ($searchColumns, $search) {
                 foreach ($searchColumns as $column) {
-                    $builder->orWhere($column, 'like', '%' . $search . '%');
+                    $builder->orWhere($column, 'like', '%'.$search.'%');
                 }
             });
         }
@@ -67,14 +65,14 @@ abstract class MasterDataController extends Controller
     {
         $record = $this->masterData->create($this->tab(), $data, $request->user());
 
-        return $this->backToIndex($this->displayName($record) . ' berhasil ditambahkan.');
+        return $this->backToIndex($this->displayName($record).' berhasil ditambahkan.');
     }
 
     protected function updateRecord(Request $request, Model $record, array $data): RedirectResponse
     {
         $this->masterData->update($this->tab(), $record, $data, $request->user());
 
-        return $this->backToIndex($this->displayName($record) . ' berhasil diperbarui.');
+        return $this->backToIndex($this->displayName($record).' berhasil diperbarui.');
     }
 
     protected function destroyRecord(Request $request, Model $record): RedirectResponse
@@ -90,7 +88,7 @@ abstract class MasterDataController extends Controller
                 ->with('error', collect($exception->errors())->flatten()->first());
         }
 
-        return $this->backToIndex($this->displayName($record) . ' berhasil dihapus dan masuk ke Sampah.');
+        return $this->backToIndex($this->displayName($record).' berhasil dihapus dan masuk ke Sampah.');
     }
 
     protected function backToIndex(string $message): RedirectResponse

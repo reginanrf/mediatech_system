@@ -31,7 +31,7 @@ class ProductCategoryController extends MasterDataController
 
     public function create(): View
     {
-        return $this->formView(new ProductCategory());
+        return $this->formView(new ProductCategory);
     }
 
     public function store(StoreProductCategoryRequest $request): RedirectResponse

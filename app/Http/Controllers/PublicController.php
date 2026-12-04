@@ -21,7 +21,7 @@ class PublicController extends Controller
     public function index(CmsContentService $content): View
     {
         return view('public.home', [
-            'cms'      => $content->all(),
+            'cms' => $content->all(),
             'partners' => $content->partners(),
         ]);
     }
@@ -34,9 +34,9 @@ class PublicController extends Controller
         $items = $page->items()->active()->orderBy('sort_order')->with('media')->get()->groupBy('section_key');
 
         return view('public.page', [
-            'page'   => $page,
+            'page' => $page,
             'fields' => $fields,
-            'items'  => $items,
+            'items' => $items,
         ]);
     }
 
@@ -46,7 +46,7 @@ class PublicController extends Controller
      */
     public function contact(Request $request, CmsContentService $content): RedirectResponse
     {
-        $back = route('home') . '#kontak';
+        $back = route('home').'#kontak';
 
         // Honeypot: bot biasanya mengisi kolom tersembunyi ini.
         if ($request->filled('website')) {
@@ -54,12 +54,12 @@ class PublicController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'name'    => ['required', 'string', 'max:100'],
-            'email'   => ['required', 'email', 'max:150'],
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150'],
             'message' => ['required', 'string', 'max:2000'],
         ], [], [
-            'name'    => 'Nama',
-            'email'   => 'Email',
+            'name' => 'Nama',
+            'email' => 'Email',
             'message' => 'Kebutuhan Anda',
         ]);
 
@@ -74,13 +74,13 @@ class PublicController extends Controller
         try {
             Mail::raw(
                 "Pesan baru dari formulir website\n\n"
-                . "Nama  : {$data['name']}\n"
-                . "Email : {$data['email']}\n\n"
-                . $data['message'],
+                ."Nama  : {$data['name']}\n"
+                ."Email : {$data['email']}\n\n"
+                .$data['message'],
                 function ($mail) use ($to, $data) {
                     $mail->to($to)
                         ->replyTo($data['email'], $data['name'])
-                        ->subject('Pesan baru dari website: ' . $data['name']);
+                        ->subject('Pesan baru dari website: '.$data['name']);
                 }
             );
         } catch (\Throwable $e) {

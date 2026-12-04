@@ -3,18 +3,19 @@
 namespace App\Http\Controllers\Sales;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Sales\DecideQuotationRequest;
 use App\Http\Requests\Sales\StoreQuotationRequest;
 use App\Http\Requests\Sales\UpdateQuotationRequest;
-use App\Http\Requests\Sales\DecideQuotationRequest;
 use App\Models\CRM\Customer;
 use App\Models\Inventory\Product;
 use App\Models\Sales\Quotation;
 use App\Services\Sales\QuotationService;
 use Brick\Math\BigDecimal;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -82,13 +83,14 @@ class QuotationController extends Controller
     private function safeCsvCell(?string $value): string
     {
         $value = (string) $value;
-        return preg_match('/^[\s]*[=+@\-\t\r]/u', $value) ? "'" . $value : $value;
+
+        return preg_match('/^[\s]*[=+@\-\t\r]/u', $value) ? "'".$value : $value;
     }
 
     public function exportCsv(Request $request): StreamedResponse
     {
         $query = $this->filteredQuotations($request);
-        $filename = 'quotation-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'quotation-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($query) {
             $output = fopen('php://output', 'w');
@@ -143,6 +145,7 @@ class QuotationController extends Controller
     public function create(Request $request): View
     {
         $view = $request->ajax() ? 'sales.quotations._modal_form' : 'sales.quotations.create';
+
         return view($view, [
             'customers' => Customer::active()->orderBy('name')->get(),
             'products' => Product::active()->orderBy('product_name')->get(),
@@ -153,10 +156,12 @@ class QuotationController extends Controller
         ]);
     }
 
-    public function store(StoreQuotationRequest $request): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function store(StoreQuotationRequest $request): RedirectResponse|JsonResponse
     {
         $q = $this->service->create($request->validated(), $request->user());
-        if ($request->ajax()) return response()->json(['message' => 'Quotation berhasil disimpan sebagai Draft.', 'id' => $q->quotation_id]);
+        if ($request->ajax()) {
+            return response()->json(['message' => 'Quotation berhasil disimpan sebagai Draft.', 'id' => $q->quotation_id]);
+        }
 
         return redirect()->route('quotations.show', $q)
             ->with('success', 'Quotation berhasil disimpan sebagai Draft.');
@@ -181,20 +186,22 @@ class QuotationController extends Controller
 
     public function edit(Request $request, Quotation $quotation): View
     {
-        abort_unless($quotation->status === 'Draft' && !$quotation->deleted_at, 404);
+        abort_unless($quotation->status === 'Draft' && ! $quotation->deleted_at, 404);
 
         return view($request->ajax() ? 'sales.quotations._modal_form' : 'sales.quotations.edit', [
             'quotation' => $quotation->load('items'),
             'customers' => Customer::active()->orderBy('name')->get(),
             'products' => Product::active()->orderBy('product_name')->get(),
-            'quotationTaxRate' => $this->service->quotationTaxRate(),
+            'quotationTaxRate' => $quotation->tax_rate,
         ]);
     }
 
-    public function update(UpdateQuotationRequest $request, Quotation $quotation): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function update(UpdateQuotationRequest $request, Quotation $quotation): RedirectResponse|JsonResponse
     {
         $q = $this->service->updateDraft($quotation, $request->validated(), $request->user());
-        if ($request->ajax()) return response()->json(['message' => 'Draft quotation diperbarui.', 'id' => $q->quotation_id]);
+        if ($request->ajax()) {
+            return response()->json(['message' => 'Draft quotation diperbarui.', 'id' => $q->quotation_id]);
+        }
 
         return redirect()->route('quotations.show', $q)
             ->with('success', 'Draft quotation diperbarui.');
@@ -234,7 +241,7 @@ class QuotationController extends Controller
         ]);
 
         $so = $this->service->convertToSalesOrder($quotation, $data, $request->user());
-        $message = 'Sales Order ' . $so->so_number . ' berhasil dibuat.';
+        $message = 'Sales Order '.$so->so_number.' berhasil dibuat.';
         if ($so->items->contains(fn ($item) => $item->product_id === null && $item->item_kind_snapshot === 'Barang')) {
             $message .= ' Barang manual perlu dipetakan ke produk Inventory sebelum Goods Issue.';
         }
@@ -273,7 +280,7 @@ class QuotationController extends Controller
         abort_unless($actor->can('quotations.restore'), 403);
         $this->service->restore($quotation, $actor);
 
-        if (!$actor->can('quotations.read')) {
+        if (! $actor->can('quotations.read')) {
             return response('Quotation berhasil dipulihkan.', 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
         }
 
