@@ -171,7 +171,7 @@ class StockMovementTest extends InventoryTestCase
         $this->getJson(self::URL.'/orders')->assertOk()->assertJsonCount(1);
         $this->getJson(self::URL.'/orders/'.$s['order']->getKey())->assertOk()->assertJsonPath('items.0.id', $s['item']->getKey())
             ->assertJsonPath('items.0.name', 'Original product snapshot')->assertDontSee('unit_cost_snapshot')->assertDontSee('unit_price');
-        $this->get(self::URL.'?sales_order_id='.$s['order']->getKey())->assertOk()->assertSee('inventory-bootstrap', false);
+        $this->followingRedirects()->get(self::URL.'?sales_order_id='.$s['order']->getKey())->assertOk()->assertSee('inventory-bootstrap', false);
         $this->postJson(self::URL.'/goods-issues', $this->issueData($s, '10'))->assertCreated();
         $this->getJson(self::URL.'/orders')->assertOk()->assertJsonCount(0);
         $this->getJson(self::URL.'/orders/'.$s['order']->getKey())->assertNotFound();

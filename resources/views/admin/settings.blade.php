@@ -7,9 +7,9 @@
 @section('content')
 <div class="operations-page space-y-5">
     <header>
-        <p class="text-xs font-bold text-primary-600">Administration</p>
+        <p class="mb-2 text-xs font-bold text-primary-600">Administration</p>
         <h1 class="ui-page-title">Pengaturan Aplikasi</h1>
-        <p class="mt-1 text-sm text-neutral-600">Tarif PPN berlaku untuk quotation baru. Dokumen yang sudah dibuat menyimpan tarifnya sendiri.</p>
+            <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-neutral-500">Atur konfigurasi global yang memengaruhi perhitungan dokumen transaksi.</p>
     </header>
 <section class="op-panel"><h2>Pengaturan Pajak</h2><p>Tarif aktif {{ (float) $rate }}%</p>
 @can('manage-tax-settings')

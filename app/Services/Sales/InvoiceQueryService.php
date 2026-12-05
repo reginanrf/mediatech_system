@@ -104,7 +104,7 @@ class InvoiceQueryService
      */
     public function salesOrdersForInvoiceForm(): Collection
     {
-        $billedQuantities = DB::table('invoice_items')
+        $billedQuantities = DB::table('invoice_items')->join('invoices', 'invoices.invoice_id', '=', 'invoice_items.invoice_id')->where('invoices.invoice_type', 'Barang keluar')
             ->select('so_item_id')
             ->selectRaw('SUM(quantity) as billed_quantity')
             ->groupBy('so_item_id');
@@ -135,7 +135,14 @@ class InvoiceQueryService
                 'so.order_date',
             ]);
 
-        return $orders->map(function ($order) use ($billedQuantities) {
+        $history = Invoice::withCount('items')->whereIn('sales_order_id', $orders->pluck('sales_order_id'))->get()->groupBy('sales_order_id');
+
+        return $orders->map(function ($order) use ($billedQuantities, $history) {
+            $prior = $history->get($order->sales_order_id, collect());
+            if ($prior->contains(fn ($invoice) => $invoice->items_count === 0 || ($invoice->invoice_type === 'Termin' && $invoice->installment_percent === null))
+                || $prior->sum('grand_total') >= $order->grand_total) {
+                return null;
+            }
             $items = DB::table('sales_order_items as soi')
                 ->leftJoinSub(clone $billedQuantities, 'billed', function ($join) {
                     $join->on('billed.so_item_id', '=', 'soi.so_item_id');
@@ -184,6 +191,10 @@ class InvoiceQueryService
             return [
                 'sales_order_id' => (int) $order->sales_order_id,
                 'so_number' => $order->so_number,
+                'mode' => $prior->first()?->invoice_type,
+                'percent_billed' => $prior->sum('installment_percent'),
+                'billed' => $prior->sum('grand_total'),
+                'billed_components' => collect(['subtotal', 'tax_amount', 'discount_amount', 'other_charges'])->mapWithKeys(fn ($field) => [$field => $prior->sum($field)]),
                 'status' => $order->status,
                 'reference_number' => $order->reference_number,
                 'customer_name' => $order->sold_to_name_snapshot,

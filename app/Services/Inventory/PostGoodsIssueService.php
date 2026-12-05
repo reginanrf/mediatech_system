@@ -57,6 +57,9 @@ class PostGoodsIssueService
                     $items = $existing->items->map(fn ($i) => ['so_item_id' => $i->so_item_id, 'warehouse_id' => $i->warehouse_id, 'quantity' => $i->quantity_issued, 'source_receipt_item_id' => $i->source_receipt_item_id, 'serial_ids' => $i->stockMovements->pluck('serial_id')->filter()->values()->all()])->all();
                     if ((int) $existing->sales_order_id !== (int) $order->getKey() || ($existing->notes ?? '') !== ($data['notes'] ?? '')
                         || $this->canonicalItems($items) !== $this->canonicalItems($data['items'])
+                        || (string) $existing->recipient !== (string) ($data['recipient'] ?? null)
+                        || (string) $existing->delivery_date !== (string) ($data['delivery_date'] ?? null)
+                        || (int) $existing->supplier_po_id !== (int) ($data['supplier_po_id'] ?? null)
                         || $existing->status !== GoodsIssueStatus::Posted || $existing->deleted_at) {
                         throw ValidationException::withMessages(['request_key' => 'Konfirmasi ini sudah digunakan untuk data yang berbeda. Muat ulang sebelum mengirim transaksi baru.']);
                     }
@@ -114,7 +117,16 @@ class PostGoodsIssueService
                         $usedSerials[$id] = true;
                     }
                 }
+                if (! empty($data['supplier_po_id'])) {
+                    $sources = collect($data['items'])->pluck('source_receipt_item_id');
+                    $valid = $this->allocation->available()->where('l.supplier_po_id', $data['supplier_po_id'])
+                        ->whereIn('r.receipt_item_id', $sources->filter())->pluck('r.receipt_item_id');
+                    if ($sources->contains(null) || $sources->diff($valid)->isNotEmpty()) {
+                        throw ValidationException::withMessages(['items' => 'Setiap baris pengiriman harus bersumber dari Supplier PO yang dipilih.']);
+                    }
+                }
                 $issue = GoodsIssue::query()->create([
+                    'supplier_po_id' => $data['supplier_po_id'] ?? null, 'recipient' => $data['recipient'] ?? null, 'delivery_date' => $data['delivery_date'] ?? null,
                     'goods_issue_number' => 'TMP-'.Str::uuid(), 'posting_key' => $postingKey, 'sales_order_id' => $order->getKey(), 'created_by' => $actor->getKey(),
                     'created_at' => now(), 'status' => GoodsIssueStatus::Draft, 'notes' => $data['notes'] ?? null,
                 ]);

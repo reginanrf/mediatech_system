@@ -8,8 +8,11 @@ use App\Http\Requests\Sales\StoreCustomerPurchaseOrderRequest;
 use App\Models\Sales\CustomerPurchaseOrder;
 use App\Models\Sales\Quotation;
 use App\Services\Sales\CustomerPurchaseOrderService;
+use App\Support\ReportCsv;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,7 +21,7 @@ class CustomerPurchaseOrderController extends Controller
 {
     public function __construct(private readonly CustomerPurchaseOrderService $service) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|StreamedResponse
     {
         $perPage = (int) $request->input('per_page', 10);
         $perPage = in_array($perPage, [10, 25, 50, 100], true) ? $perPage : 10;
@@ -35,12 +38,29 @@ class CustomerPurchaseOrderController extends Controller
             });
         }
 
+        if ($request->boolean('export')) {
+            Gate::authorize('customer_pos.export');
+
+            return ReportCsv::download('customer-po.csv', ['Customer PO', 'Quotation', 'Customer', 'Diterima', 'Sales Order'], $query->latest('customer_po_id')->lazy()->map(fn ($po) => [$po->po_number, $po->quotation?->quotation_number, $po->quotation?->bill_to_name_snapshot, $po->received_date?->toDateString(), $po->salesOrder?->so_number]));
+        }
         $orders = $query->latest('customer_po_id')->paginate($perPage)->withQueryString();
 
         if ($request->ajax()) {
             return view('sales.customer-pos._results', ['pos' => $orders]);
         }
 
+        return view('sales.customer-pos.index', ['pos' => $orders, 'perPage' => $perPage]);
+    }
+
+    public function show(CustomerPurchaseOrder $customerPo): View
+    {
+        $customerPo->load(['quotation', 'salesOrder', 'creator']);
+
+        return view('sales.customer-pos.show', compact('customerPo'));
+    }
+
+    public function create(): View
+    {
         // Quotation Approved aktif yang belum punya SO (kandidat registrasi PO).
         $eligible = Quotation::query()
             ->where('status', 'Approved')
@@ -48,17 +68,27 @@ class CustomerPurchaseOrderController extends Controller
             ->orderByDesc('quotation_id')
             ->get(['quotation_id', 'quotation_number', 'bill_to_name_snapshot']);
 
-        return view('sales.customer-pos.index', ['pos' => $orders, 'eligible' => $eligible, 'perPage' => $perPage]);
+        return view('sales.customer-pos.create', compact('eligible'));
     }
 
-    public function store(StoreCustomerPurchaseOrderRequest $request): JsonResponse
+    public function salesOrderForm(CustomerPurchaseOrder $customerPo): View
+    {
+        abort_unless($customerPo->quotation?->status === 'Approved' && ! $customerPo->quotation->trashed() && ! $customerPo->salesOrder()->exists(), 409);
+
+        return view('sales.customer-pos.sales-order', compact('customerPo'));
+    }
+
+    public function store(StoreCustomerPurchaseOrderRequest $request): JsonResponse|RedirectResponse
     {
         $cpo = $this->service->register($request->validated(), $request->file('attachment'), $request->user());
 
-        return response()->json(['message' => 'Customer PO '.$cpo->po_number.' berhasil diregistrasi.'], 201);
+        $message = 'Customer PO '.$cpo->po_number.' berhasil diregistrasi.';
+
+        return $request->expectsJson() ? response()->json(['message' => $message], 201)
+            : redirect()->route('customer-pos.index')->with('success', $message);
     }
 
-    public function createSalesOrder(CreateSalesOrderFromCustomerPoRequest $request, CustomerPurchaseOrder $customerPo): JsonResponse
+    public function createSalesOrder(CreateSalesOrderFromCustomerPoRequest $request, CustomerPurchaseOrder $customerPo): JsonResponse|RedirectResponse
     {
         $order = $this->service->createSalesOrder($customerPo, $request->validated(), $request->user());
 
@@ -68,7 +98,8 @@ class CustomerPurchaseOrderController extends Controller
             $message .= ' Barang manual perlu dipetakan ke produk Inventory sebelum Goods Issue.';
         }
 
-        return response()->json(['message' => $message]);
+        return $request->expectsJson() ? response()->json(['message' => $message])
+            : redirect()->route('sales-orders.index')->with('success', $message);
     }
 
     /** Lampiran dibaca dari disk privat dan hanya untuk pengguna ber-izin customer_pos.read. */

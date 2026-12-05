@@ -5,22 +5,33 @@ namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
 use App\Services\Audit\AuditLogService;
 use App\Services\Finance\OrderProfitQuery;
+use App\Support\ReportCsv;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CommissionController extends Controller
 {
-    public function index(Request $request, OrderProfitQuery $profit): View
+    public function index(Request $request, OrderProfitQuery $profit): View|StreamedResponse
     {
         $rules = DB::table('commission_rules')->orderByDesc('priority')->orderByDesc('minimum_basis_amount')->orderBy('rule_id')->get();
-        $orders = $profit->orders(true)
+        $query = $profit->orders(true)
             ->when(! $request->user()->can('commissions.read_all'), fn ($q) => $q->where(fn ($own) => $own->where('s.salesperson_user_id', $request->user()->getKey())->orWhere('s.created_by', $request->user()->getKey())))
-            ->orderByDesc('s.sales_order_id')->paginate(25);
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%'.$request->string('search').'%';
+                $q->where(fn ($q) => $q->where('s.so_number', 'like', $term)->orWhere('s.sales_name_snapshot', 'like', $term));
+            })->orderByDesc('s.sales_order_id');
+        $export = $request->boolean('export');
+        if ($export) {
+            Gate::authorize('commissions.export');
+        }
+        $orders = $export ? $query->get() : $query->paginate(25)->withQueryString();
         $today = now('Asia/Jakarta')->toDateString();
         foreach ($orders as $order) {
             $order->rule = null;
@@ -32,7 +43,7 @@ class CommissionController extends Controller
                 continue;
             }
             foreach ($rules as $rule) {
-                $basis = $rule->basis_type === 'sales' ? $order->grand_total : $order->received_profit;
+                $basis = $rule->basis_type === 'sales' ? $order->revenue : $order->received_profit;
                 if (! $rule->is_active || $basis === null || $today < $rule->effective_from || $today > $rule->effective_until) {
                     continue;
                 }
@@ -46,14 +57,19 @@ class CommissionController extends Controller
             }
         }
 
-        $editing = null;
-        if ($request->filled('edit')) {
-            abort_unless($request->user()->can('commissions.update'), 403);
-            $editing = $rules->firstWhere('rule_id', $request->integer('edit'));
-            abort_if(! $editing, 404);
+        if ($export) {
+            return ReportCsv::download('simulasi-komisi.csv', ['Sales Order', 'Sales', 'Penjualan', 'Profit aktual', 'Aturan', 'Estimasi komisi'],
+                $orders->map(fn ($o) => [$o->so_number, $o->sales_name_snapshot, $o->revenue, $o->received_profit, $o->rule, (string) $o->commission]));
         }
 
-        return view('finance.commissions', compact('rules', 'orders', 'editing'));
+        return view('finance.commissions', compact('rules', 'orders'));
+    }
+
+    public function form(?int $id = null): View
+    {
+        $editing = $id === null ? null : DB::table('commission_rules')->where('rule_id', $id)->firstOrFail();
+
+        return view('finance.commission-form', compact('editing'));
     }
 
     public function save(Request $request, AuditLogService $audit, ?int $id = null): RedirectResponse

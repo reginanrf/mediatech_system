@@ -19,14 +19,15 @@ class StoreInvoiceRequest extends FormRequest
             'invoice_type' => ['required', 'string', Rule::in(['Barang keluar', 'Termin'])],
             'invoice_date' => ['required', 'date'],
             'due_date' => ['required', 'date', 'after_or_equal:invoice_date'],
-            'items' => ['required', 'array', 'min:1'],
+            'installment_percent' => ['exclude_unless:invoice_type,Termin', 'required', 'numeric', 'decimal:0,2', 'between:0.01,100'],
+            'items' => ['exclude_if:invoice_type,Termin', 'required', 'array', 'min:1'],
             'items.*.so_item_id' => [
                 'required',
                 'integer',
                 'distinct',
                 Rule::exists('sales_order_items', 'so_item_id'),
             ],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ];
     }

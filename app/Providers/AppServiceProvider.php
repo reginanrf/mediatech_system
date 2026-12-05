@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Finance\Payment;
 use App\Models\Permission;
 use App\Models\Sales\Invoice;
+use App\Models\Sales\Quotation;
 use App\Models\User;
 use App\Policies\InvoicePolicy;
 use App\Policies\PaymentPolicy;
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Gate::define('view-delivery-notes', fn (User $user) => $user->can('inventory.read') || $user->can('delivery_notes.read'));
         Gate::define('manage-tax-settings', fn (User $user) => $user->roles()->where('roles.is_active', true)
             ->whereIn('role_name', ['Manager', 'Director', 'Finance Manager/Director'])->exists());
         Gate::policy(Invoice::class, InvoicePolicy::class);
@@ -78,6 +80,29 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(3)->by('contact:'.$request->ip()),
                 Limit::perHour(15)->by('contact-hour:'.$request->ip()),
             ];
+        });
+
+        View::composer(['components.admin.sidebar-admin', 'components.admin.navbar-admin'], function ($view) {
+            $alerts = request()->attributes->get('workspace_alerts');
+            if ($alerts === null) {
+                $alerts = [];
+                if (auth()->user()?->can('quotations.read')) {
+                    $alerts['quotations'] = [
+                        'count' => Quotation::where('status', 'Pending Approval')->count(),
+                        'label' => 'quotation menunggu persetujuan',
+                        'url' => route('quotations.index', ['status' => 'Pending Approval']),
+                    ];
+                }
+                if (auth()->user()?->can('payments.read')) {
+                    $alerts['payments'] = [
+                        'count' => Payment::where('status', 'Pending Validation')->count(),
+                        'label' => 'pembayaran menunggu validasi',
+                        'url' => route('payments.index', ['status' => 'Pending Validation']),
+                    ];
+                }
+                request()->attributes->set('workspace_alerts', $alerts);
+            }
+            $view->with('workspaceAlerts', $alerts);
         });
 
         // Bagikan konten CMS ke layout & view publik (header, footer, section).

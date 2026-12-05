@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\WorkspaceSearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/search', WorkspaceSearchController::class)->name('workspace.search');
     Route::get('/dashboard', DashboardController::class)
         ->middleware('permission:dashboard.read')->name('dashboard');
 

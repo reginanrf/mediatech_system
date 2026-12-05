@@ -5,7 +5,7 @@
 }
 
 @layer components {
-    .ui-page-title { @apply m-0 font-heading text-[25px] leading-tight font-semibold tracking-[-0.8px] text-neutral-900; }
+    .ui-page-title { @apply m-0 font-heading text-[25px] leading-[1.5] font-[760] tracking-[-0.8px] text-neutral-900; }
     .ui-section-title { @apply font-heading text-[13px] font-semibold text-neutral-800; }
     .ui-button {
         @apply inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border px-[14px] py-[10px] text-[12px] leading-[1.45] font-bold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-40;

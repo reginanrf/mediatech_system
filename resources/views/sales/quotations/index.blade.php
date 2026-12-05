@@ -6,13 +6,13 @@
 <div class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-            <p class="text-xs font-bold uppercase tracking-widest text-primary-500">Sales Management</p>
-            <h1 class="mt-1 text-2xl font-bold text-neutral-900">Quotation</h1>
-            <p class="mt-1 text-sm text-neutral-500">Kelola penawaran harga dan proses persetujuannya.</p>
+            <p class="mb-2 text-xs font-bold text-primary-600">Sales workspace</p>
+            <h1 class="ui-page-title">Quotation</h1>
+            <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-neutral-500">Kelola penawaran, proses persetujuan, dan dokumen yang akan diteruskan menjadi Sales Order.</p>
         </div>
         <div class="flex gap-2">
             <a href="{{ route('quotations.trash') }}" class="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">Sampah</a>
-            <button type="button" data-modal-url="{{ route('quotations.create') }}" class="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800">+ Buat Quotation</button>
+            <a href="{{ route('quotations.create') }}" class="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800">+ Buat Quotation</a>
         </div>
     </div>
 

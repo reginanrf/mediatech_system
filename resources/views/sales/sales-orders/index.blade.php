@@ -9,12 +9,9 @@
 <div data-so-root data-so-index-url="{{ route('sales-orders.index') }}" data-so-per-page="{{ $perPage }}" class="space-y-6">
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-            <p class="text-xs font-bold uppercase tracking-widest text-primary-500">Sales Management</p>
-            <h1 class="mt-1 text-2xl font-bold text-neutral-900">Sales Order</h1>
-            <p class="mt-1 text-sm text-neutral-500">
-                Pesanan dari quotation yang disetujui. Produk tersimpan sebagai snapshot; penyerahan barang dibuat
-                melalui Delivery Note oleh Warehouse.
-            </p>
+            <p class="mb-2 text-xs font-bold text-primary-600">Sales workspace</p>
+            <h1 class="ui-page-title">Sales Order</h1>
+            <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-neutral-500">Pesanan dari quotation yang disetujui. Produk tersimpan sebagai snapshot; penyerahan barang dibuat melalui Delivery Note yang bersumber dari Supplier PO dan Penerimaan Barang.</p>
         </div>
         @can('quotations.read')
             <a href="{{ route('quotations.index') }}" class="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">Lihat quotation</a>

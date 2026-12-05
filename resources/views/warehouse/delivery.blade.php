@@ -11,7 +11,7 @@
         <h1 class="ui-page-title">Surat Jalan</h1>
         <p class="mt-1 text-sm text-neutral-600">Dokumen pengiriman barang.</p>
     </header>
-<section class="op-panel"><h2>{{ $note->goods_issue_number }}</h2><p>{{ $note->so_number }} · {{ $note->ship_to_name_snapshot }}</p><p>{{ $note->ship_to_address_snapshot }}</p></section>
+<section class="op-panel"><h2>{{ $note->goods_issue_number }}</h2><p>{{ $note->so_number }} · {{ $note->ship_to_name_snapshot }}</p><p>{{ $note->ship_to_address_snapshot }}</p><p>Tanggal penyerahan {{ $note->delivery_date ?? substr($note->posted_at, 0, 10) }} · Penerima {{ $note->recipient ?? '—' }}</p><p>{{ $note->notes }}</p></section>
 <div class="overflow-x-auto rounded-xl border border-neutral-200 bg-white"><table>
     <thead><tr><th scope="col">Barang</th><th scope="col">Sumber penerimaan</th><th scope="col">Serial</th><th scope="col">Gudang</th><th scope="col">Jumlah</th><th scope="col">Satuan</th></tr></thead>
     <tbody>

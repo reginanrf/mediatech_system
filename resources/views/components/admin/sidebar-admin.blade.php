@@ -2,12 +2,12 @@
     class="fixed inset-y-0 left-0 z-40 flex w-[248px] -translate-x-full flex-col border-r border-neutral-200 bg-white transition-transform duration-200 ease-out peer-checked/sidebar-toggle:translate-x-0 min-[768px]:translate-x-0"
     aria-label="Navigasi utama">
     <a href="{{ route('dashboard') }}"
-        class="flex shrink-0 items-center gap-[11px] border-b border-neutral-200 px-5 h-[68px] no-underline">
+        class="flex shrink-0 items-center gap-[11px] border-b border-[#f0f1f5] px-5 pt-[22px] pb-[18px] no-underline">
         <img src="{{ asset('images/meditech-logo.jpg') }}" alt="Logo Meditech Cipta Inovasi"
             class="h-[40px] w-[62px] shrink-0 rounded-md object-contain">
         <span class="min-w-0">
-            <span class="block font-heading text-[20px] leading-7 font-bold tracking-[-0.5px] text-neutral-900"><span
-                    class="text-secondary-500">Medi</span><span class="text-primary-500">Tech</span></span>
+            <span class="block font-heading text-[16px] leading-6 font-bold tracking-[-0.5px] text-neutral-900"><span
+                    class="text-[#0d21a1]">Medi</span><span class="text-[#eec643]">Tech</span></span>
             <span class="mt-[2px] block text-[11px] font-bold text-neutral-500">Business System</span>
         </span>
     </a>
@@ -35,7 +35,7 @@
                         'permission' => 'quotations.read',
                         'route' => 'quotations.index',
                         'active' => ['quotations.*'],
-                        'count' => $pendingQuotationsCount ?? null,
+                        'count' => $workspaceAlerts['quotations']['count'] ?? null,
                     ],
                     [
                         'label' => 'Customer PO',
@@ -112,7 +112,7 @@
                 'items' => [
                     [
                         'label' => 'Penerimaan Barang',
-                        'icon' => 'i-inventory',
+                        'icon' => 'i-gin',
                         'permission' => 'inventory.read',
                         'route' => 'goods-receipts.index',
                         'active' => ['goods-receipts.*'],
@@ -126,8 +126,8 @@
                     ],
                     [
                         'label' => 'Delivery Note',
-                        'icon' => 'i-order',
-                        'permission' => 'inventory.read',
+                        'icon' => 'i-gout',
+                        'permission' => 'view-delivery-notes',
                         'route' => 'delivery-notes.index',
                         'active' => ['delivery-notes.*'],
                     ],
@@ -188,7 +188,7 @@
         ];
     @endphp
 
-    <nav class="flex-1 overflow-y-auto px-3 py-3 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#d4d4d4]"
+    <nav class="flex-1 overflow-y-auto px-3 pt-[15px] pb-3 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#d4d4d4]"
         aria-label="Menu aplikasi">
         @foreach ($navigationGroups as $group)
             @php
@@ -197,17 +197,22 @@
                 );
             @endphp
             @if ($visibleItems->isNotEmpty())
-                <details class="group/nav" @if ($visibleItems->contains(fn ($item) => request()->routeIs(...$item['active']))) open @endif>
-                <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-3 text-xs font-bold text-neutral-600 hover:text-primary-600">
-                    {{ $group['label'] }} <span class="transition-transform group-open/nav:rotate-90" aria-hidden="true">&#8250;</span>
-                </summary>
+                @if ($visibleItems->count() > 1)
+                    <details name="navigation-group" class="group/nav my-[3px]" @if ($visibleItems->contains(fn ($item) => request()->routeIs(...$item['active']))) open @endif>
+                        <summary class="flex cursor-pointer list-none items-center gap-3 rounded-lg px-[11px] py-[11px] text-[13px] font-[650] text-neutral-600 hover:bg-[#f5f6fb] group-open/nav:bg-[#f5f6fb] group-open/nav:text-[#0d21a1]">
+                            <svg class="h-[18px] w-[18px] fill-none stroke-current [stroke-width:1.7]" aria-hidden="true"><use href="#{{ $group['label'] === 'Warehouse' ? 'i-inventory' : $group['items'][0]['icon'] }}"/></svg>
+                            <span class="flex-1">{{ $group['label'] }}</span>
+                            <svg class="h-[15px] w-[15px] fill-none stroke-current transition-transform group-open/nav:rotate-180" aria-hidden="true"><use href="#i-chev"/></svg>
+                        </summary>
+                        <div class="my-1 mb-2 ml-5 border-l border-[#e8eaf0] pl-[9px]">
+                @endif
                 @foreach ($visibleItems as $item)
                     @php
                         $isActive = request()->routeIs(...$item['active']);
                         $href = route($item['route']);
                     @endphp
                     <a href="{{ $href }}" {{ $isActive ? 'aria-current=page' : '' }}
-                        class="relative mb-[2px] flex items-center gap-3 rounded-lg px-[11px] py-[9px] text-[13px] transition-colors duration-150 {{ $isActive ? 'bg-[#e7e9f6] font-bold text-[#0d21a1] before:absolute before:-left-3 before:top-[9px] before:bottom-[9px] before:w-[3px] before:rounded-r before:bg-[#eec643]' : 'font-medium text-[#525252] hover:bg-[#f5f6fb] hover:text-[#0d21a1]' }}">
+                        class="relative mb-[2px] flex items-center rounded-lg py-[10px] {{ $visibleItems->count() > 1 ? 'gap-2 px-2 text-xs' : 'gap-3 px-[11px] text-[13px]' }} transition-colors duration-150 {{ $isActive ? 'bg-[#e7e9f6] font-bold text-[#0d21a1] before:absolute before:-left-3 before:top-[9px] before:bottom-[9px] before:w-[3px] before:rounded-r before:bg-[#eec643]' : 'font-medium text-[#525252] hover:bg-[#f5f6fb] hover:text-[#0d21a1]' }}">
                         <span class="grid h-5 w-5 shrink-0 place-items-center"><svg
                                 class="h-[19px] w-[19px] fill-none stroke-current [stroke-width:1.7] [stroke-linecap:round] [stroke-linejoin:round]">
                                 <use href="#{{ $item['icon'] }}"></use>
@@ -219,7 +224,10 @@
                         @endif
                     </a>
                 @endforeach
-                </details>
+                @if ($visibleItems->count() > 1)
+                        </div>
+                    </details>
+                @endif
             @endif
         @endforeach
     </nav>

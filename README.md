@@ -12,14 +12,15 @@ Siapkan PHP 8.2 atau lebih baru dengan PDO MySQL, Composer, Node.js yang menduku
 4. Jalankan `php artisan key:generate`, `php artisan migrate --seed`, `php artisan storage:link`, dan `npm run build`.
 5. Buka host publik untuk website perusahaan. Buka `/login` pada host internal untuk masuk. Akun Super Admin demonstrasi menggunakan email `mirachel@meditech.co.id`.
 
-Pada instalasi yang sudah berjalan, gunakan `php artisan migrate` dan pertahankan `APP_KEY` yang sudah ada. Seeder `RoleSeeder`, `PermissionSeeder`, dan `RolePermissionSeeder` menyediakan role Purchasing dan izin operasional. Seeder demonstrasi dijalankan oleh `DatabaseSeeder` hanya dalam environment local dan testing.
+Pada instalasi yang sudah berjalan, gunakan `php artisan migrate` dan pertahankan `APP_KEY` yang sudah ada. Migrasi memasang role Purchasing dan izin operasional baru pada instalasi yang sudah memiliki role sistem, sambil mempertahankan pengaturan akses yang sudah ada. Seeder demonstrasi dijalankan oleh `DatabaseSeeder` hanya dalam environment local dan testing.
 
 ## Alur operasional
 
 - Quotation menyimpan snapshot harga dan PPN. Persetujuan quotation dan registrasi Customer PO menghubungkan transaksi ke Sales Order.
 - Purchasing dapat membuat Supplier PO untuk stok umum atau berdasarkan item Sales Order. Harga jual SO tersedia sebagai pembanding internal.
-- Warehouse memetakan produk, mencatat penerimaan parsial, dan mendaftarkan serial. Penerimaan yang menunggu serial tetap draft sampai serial lengkap diposting.
+- Warehouse dapat menerima beberapa item dalam satu dokumen. Barang tanpa serial langsung menambah stok. Barang berserial menunggu registrasi per baris, kemudian dapat dialokasikan ke surat jalan yang menyimpan tanggal penyerahan dan nama penerima.
 - Delivery Note mencatat gudang, sumber penerimaan, kuantitas, dan serial yang diserahkan. Laporan profit membedakan biaya pesanan dengan biaya aktual barang yang telah diserahkan.
+- Invoice memakai satu mode per SO. Barang keluar ditagihkan sesuai sisa penyerahan. Termin memakai persentase kumulatif sampai 100% berdasarkan snapshot harga dan pajak SO. Invoice historis tanpa rincian alokasi memerlukan rekonsiliasi sebelum tagihan berikutnya.
 - Finance menangani invoice, validasi pembayaran, petty cash, dan cash flow. Akses simulasi komisi mengikuti izin pengguna.
 - CMS mengelola website publik. Audit Log mencatat perubahan operasional dan Pengaturan Aplikasi menentukan tarif default quotation baru.
 

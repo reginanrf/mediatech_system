@@ -61,9 +61,12 @@
                             <option value="Barang keluar" @selected(old('invoice_type', 'Barang keluar') === 'Barang keluar')>Barang keluar</option>
                             <option value="Termin" @selected(old('invoice_type') === 'Termin')>Termin</option>
                         </select>
-                        <p class="mt-1 text-[10px] leading-relaxed text-neutral-400">Barang keluar mengikuti jumlah yang sudah dikirim; Termin mengikuti jumlah pesanan.</p>
+                        <p class="mt-1 text-[10px] leading-relaxed text-neutral-400">Barang keluar mengikuti jumlah yang sudah dikirim; Termin mengikuti persentase kumulatif dari nilai Sales Order.</p>
                         @error('invoice_type')<p class="mt-1 text-[10px] text-error-500">{{ $message }}</p>@enderror
                     </div>
+                    <label id="installment-field" class="hidden text-xs font-semibold">Persentase termin (%)
+                        <input id="installment-percent" name="installment_percent" type="number" min="0.01" max="100" step="0.01" value="{{ old('installment_percent') }}" class="mt-1 block w-full rounded-lg border border-neutral-200 px-3 py-2">
+                    </label>
 
                     <div>
                         <label for="invoice_date" class="mb-1.5 block text-[11px] font-bold text-neutral-600">Tanggal Invoice <span class="text-error-500">*</span></label>
@@ -230,6 +233,13 @@
                 }
 
                 function renderItems() {
+                    const term = typeSelect.value === 'Termin';
+                    document.getElementById('installment-field').classList.toggle('hidden', !term);
+                    const percent = document.getElementById('installment-percent');
+                    percent.disabled = !term;
+                    percent.required = term;
+                    percent.max = selectedOrder ? (100 - selectedOrder.percent_billed).toFixed(2) : '100';
+                    document.getElementById('invoice-items-section').classList.toggle('hidden', term);
                     itemsBody.innerHTML = '';
                     payload.innerHTML = '';
                     if (!selectedOrder) {
@@ -242,6 +252,13 @@
                     }
 
                     showOrderInformation(selectedOrder);
+                    for (const option of typeSelect.options) {
+                        option.disabled = Boolean(selectedOrder.mode && selectedOrder.mode !== option.value);
+                    }
+                    if (selectedOrder.mode && typeSelect.value !== selectedOrder.mode) {
+                        typeSelect.value = selectedOrder.mode;
+                        return renderItems();
+                    }
                     itemsEmpty.classList.add('hidden');
                     itemsContent.classList.remove('hidden');
                     const billableItems = (selectedOrder.items || []).filter((item) => getAvailable(item) > 0);
@@ -265,7 +282,7 @@
                             <td class="px-4 py-3 text-right text-[11px] font-semibold text-primary-500">${trimQuantity(maxQuantity)}</td>
                             <td class="px-4 py-3 text-right text-[11px] text-neutral-600">${rupiah(item.unit_price)}</td>
                             <td class="px-4 py-3 text-right">
-                                <input type="number" min="0" max="${maxQuantity}" step="0.001" value="${quantity || ''}" inputmode="decimal"
+                                <input type="number" min="0" max="${maxQuantity}" step="1" value="${quantity || ''}" inputmode="decimal"
                                     aria-label="Kuantitas ditagihkan untuk ${escapeHtml(item.product_name)}"
                                     class="invoice-quantity h-9 w-[112px] rounded-md border border-neutral-200 px-2 text-right text-[11px] outline-none focus:border-primary-300 focus:ring-2 focus:ring-primary-50">
                                 <div class="mt-1 text-[9px] text-neutral-400">Maks. ${trimQuantity(maxQuantity)}</div>
@@ -301,6 +318,16 @@
                 }
 
                 function updateTotals() {
+                    if (selectedOrder && typeSelect.value === 'Termin') {
+                        const percent = number(document.getElementById('installment-percent').value);
+                        const cumulative = number(selectedOrder.percent_billed) + percent;
+                        const portion = field => Math.round(number(selectedOrder[field]) * cumulative) / 100 - number(selectedOrder.billed_components[field]);
+                        const base = portion('subtotal'), discount = portion('discount_amount'), tax = portion('tax_amount'), other = portion('other_charges');
+                        const total = base - discount + tax + other;
+                        updateSummary(base, discount, tax, other, total);
+                        submitButton.disabled = percent <= 0 || cumulative > 100 || total <= 0;
+                        return;
+                    }
                     let subtotal = 0;
                     itemsBody.querySelectorAll('tr').forEach((row) => {
                         const input = row.querySelector('.invoice-quantity');
@@ -326,6 +353,10 @@
                 }
 
                 function buildItemPayload() {
+                    if (typeSelect.value === 'Termin') {
+                        payload.replaceChildren();
+                        return document.getElementById('installment-percent').reportValidity();
+                    }
                     payload.innerHTML = '';
                     let index = 0;
                     let hasError = false;
@@ -366,6 +397,7 @@
                     quantityValues.clear();
                     renderItems();
                 });
+                document.getElementById('installment-percent').addEventListener('input', updateTotals);
                 typeSelect.addEventListener('change', () => renderItems());
                 invoiceDate.addEventListener('change', () => {
                     dueDate.min = invoiceDate.value;

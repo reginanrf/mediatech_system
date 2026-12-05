@@ -17,12 +17,9 @@
 @section('content')
     <div class="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-            <div class="mb-[7px] text-[12px] font-bold text-primary-500">Fondasi data</div>
-            <h1
-                class="m-0 font-heading text-[24px] font-semibold leading-tight tracking-[-0.8px] text-neutral-900 sm:text-[25px]">
-                Master Data</h1>
-            <p class="mt-[6px] max-w-2xl text-[12px] leading-relaxed text-neutral-500">Data referensi yang dipakai quotation,
-                sales order, inventory, dan keuangan.</p>
+            <p class="mb-2 text-xs font-bold text-primary-600">Fondasi data</p>
+            <h1 class="ui-page-title">Master Data</h1>
+            <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-neutral-500">Data referensi bersama yang digunakan oleh Sales, Purchasing, Warehouse, dan Finance sesuai hak akses masing-masing.</p>
         </div>
         @if ($canCreate)
             <a href="{{ route("master-data.{$tab['key']}.create") }}"

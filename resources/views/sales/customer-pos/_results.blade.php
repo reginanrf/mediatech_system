@@ -16,7 +16,7 @@
             <tbody class="divide-y divide-neutral-100">
                 @forelse($pos as $po)
                     <tr class="hover:bg-neutral-50">
-                        <td class="whitespace-nowrap px-5 py-4 font-semibold text-primary-600">{{ $po->po_number }}</td>
+                        <td class="whitespace-nowrap px-5 py-4 font-semibold text-primary-600"><a href="{{ route('customer-pos.show', $po) }}">{{ $po->po_number }}</a></td>
                         <td class="whitespace-nowrap px-5 py-4">{{ $po->quotation?->quotation_number ?? '—' }}</td>
                         <td class="whitespace-nowrap px-5 py-4">{{ $po->quotation?->bill_to_name_snapshot ?? '—' }}</td>
                         <td class="whitespace-nowrap px-5 py-4">{{ $po->received_date?->format('d M Y') }}</td>
@@ -35,9 +35,7 @@
                         <td class="whitespace-nowrap px-5 py-4">
                             @if(!$po->salesOrder && $po->quotation && $po->quotation->status === 'Approved' && !$po->quotation->trashed())
                                 @can('sales_orders.create')
-                                    <button type="button" data-cpo-so-url="{{ route('customer-pos.create-sales-order', $po) }}"
-                                            data-cpo-number="{{ $po->po_number }}"
-                                            class="font-semibold text-primary-600 hover:underline">Buat SO</button>
+                                    <a href="{{ route('customer-pos.sales-order.create', $po) }}" class="font-semibold text-primary-600 hover:underline">Buat SO</a>
                                 @endcan
                             @else
                                 <span class="text-neutral-400">—</span>

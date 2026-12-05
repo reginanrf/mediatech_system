@@ -35,6 +35,28 @@ class PrototypeIntegrationTest extends TestCase
         }
     }
 
+    public function test_document_forms_have_their_own_authenticated_pages(): void
+    {
+        foreach (['customer-pos.create', 'supplier-pos.create', 'goods-receipts.create', 'commissions.create', 'inventory.goods-in.create', 'inventory.goods-out.create', 'delivery-notes.create'] as $route) {
+            $this->get(route($route))->assertOk()->assertSee('<form', false);
+        }
+        $this->get(route('cms.pages.edit', 'home'))->assertOk();
+        $this->get(route('workspace.search', ['q' => 'INV']))->assertOk();
+    }
+
+    public function test_installments_reconcile_to_the_sales_order_and_cannot_mix_modes(): void
+    {
+        $so = SalesOrder::factory()->create(['subtotal' => '1000.00', 'discount_amount' => '0.00', 'tax_rate' => '12', 'tax_amount' => '120.00', 'other_charges' => '0.00', 'grand_total' => '1120.00']);
+        $item = SalesOrderItem::factory()->create(['sales_order_id' => $so->getKey()]);
+        $data = ['invoice_type' => 'Termin', 'sales_order_id' => $so->getKey(), 'invoice_date' => today()->toDateString(), 'due_date' => today()->addWeek()->toDateString()];
+        $this->post(route('invoices.store'), $data + ['installment_percent' => '33.33'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('invoices', ['sales_order_id' => $so->getKey(), 'installment_percent' => '33.33', 'grand_total' => '373.30']);
+        $this->post(route('invoices.store'), array_merge($data, ['invoice_type' => 'Barang keluar', 'items' => [['so_item_id' => $item->getKey(), 'quantity' => 1]]]))->assertSessionHasErrors('invoice_type');
+        $this->post(route('invoices.store'), $data + ['installment_percent' => '80'])->assertSessionHasErrors('installment_percent');
+        $this->post(route('invoices.store'), $data + ['installment_percent' => '66.67'])->assertSessionHasNoErrors();
+        $this->assertEquals(1120, DB::table('invoices')->where('sales_order_id', $so->getKey())->sum('grand_total'));
+    }
+
     public function test_only_authorized_roles_can_change_the_default_tax(): void
     {
         $this->actingAs(User::where('email', 'rafli@meditech.co.id')->firstOrFail());
@@ -58,6 +80,31 @@ class PrototypeIntegrationTest extends TestCase
         $this->assertDatabaseHas('cash_transactions', ['petty_cash_id' => $id, 'amount' => 170000, 'transaction_type' => 'Cash Out']);
         $this->assertSame(1, DB::table('cash_transactions')->where('petty_cash_id', $id)->count());
         $this->delete(route('petty-cash.destroy', $id), ['reason' => 'Uji'])->assertSessionHasErrors('status');
+    }
+
+    public function test_receiving_multiple_po_lines_posts_available_stock_and_defers_serials(): void
+    {
+        $products = DB::table('products')->whereIn('sku', ['PRD-001', 'PRD-011'])->pluck('product_id', 'sku');
+        $this->post(route('supplier-pos.store'), ['supplier_name' => 'Supplier batch', 'items' => [
+            ['description' => 'Serial', 'quantity' => 1, 'product_id' => $products['PRD-001'], 'unit_cost' => 101],
+            ['description' => 'Tanpa serial', 'quantity' => 2, 'product_id' => $products['PRD-011'], 'unit_cost' => 9],
+        ]])->assertSessionHasNoErrors();
+        $po = DB::table('supplier_purchase_orders')->where('supplier_name', 'Supplier batch')->value('id');
+        $this->patch(route('supplier-pos.update', $po), ['status' => 'Sent'])->assertSessionHasNoErrors();
+        $items = DB::table('supplier_purchase_order_items')->where('supplier_po_id', $po)->orderBy('id')->get()
+            ->map(fn ($i) => ['line_id' => $i->id, 'product_id' => $i->product_id, 'quantity' => $i->quantity])->all();
+        $data = ['request_key' => (string) Str::uuid(), 'supplier_po_id' => $po, 'warehouse_id' => DB::table('warehouses')->value('warehouse_id'),
+            'receipt_date' => '2026-01-02', 'items' => $items];
+        $this->post(route('goods-receipts.order.store'), $data)->assertSessionHasNoErrors();
+        $this->post(route('goods-receipts.order.store'), $data)->assertSessionHasNoErrors();
+        $receiptItems = DB::table('goods_receipt_items')->whereIn('supplier_po_item_id', array_column($items, 'line_id'))->orderBy('receipt_item_id')->get();
+        $this->assertCount(2, $receiptItems);
+        $this->assertCount(1, $receiptItems->pluck('receipt_id')->unique());
+        $receiptId = $receiptItems->first()->receipt_id;
+        $this->assertTrue(DB::table('goods_receipts')->where('receipt_id', $receiptId)->where('status', 'Draft')->whereDate('receipt_date', '2026-01-02')->exists());
+        $this->assertDatabaseHas('stock_movements', ['receipt_item_id' => $receiptItems->last()->receipt_item_id, 'quantity' => 2]);
+        $this->post(route('goods-receipts.serials', $receiptId), ['receipt_item_id' => $receiptItems->first()->receipt_item_id, 'serial_text' => 'BATCH-001'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('goods_receipts', ['receipt_id' => $receiptId, 'status' => 'Posted']);
     }
 
     public function test_warehouse_registers_serials_before_stock_can_be_issued(): void
@@ -117,10 +164,14 @@ class PrototypeIntegrationTest extends TestCase
                 'so_item_id' => $item->getKey(), 'quantity' => (int) $source->quantity_received, 'warehouse_id' => $payload['warehouse_id'],
                 'source_receipt_item_id' => $source->receipt_item_id, 'serial_ids' => [],
             ]]];
-            $this->postJson(route('inventory.goods-issues.store'), $delivery)->assertCreated();
-            $this->postJson(route('inventory.goods-issues.store'), $delivery)->assertOk();
+            $delivery += ['supplier_po_id' => $order->id, 'recipient' => 'PIC Customer', 'delivery_date' => today()->toDateString()];
+            $this->postJson(route('delivery-notes.store'), $delivery)->assertCreated();
+            $this->postJson(route('delivery-notes.store'), $delivery)->assertOk();
         }
         $this->assertEquals(638.5, $profit()->received_profit);
         $this->assertSame('Completed', $so->fresh()->status);
+        $this->assertDatabaseHas('goods_issues', ['supplier_po_id' => $order->id, 'recipient' => 'PIC Customer']);
+        $this->get(route('goods-receipts.show', $sources->first()->receipt_id))->assertOk();
+        $this->get(route('supplier-pos.show', $order->id))->assertOk();
     }
 }

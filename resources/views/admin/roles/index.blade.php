@@ -6,7 +6,7 @@
     <div class="mb-6">
         <div class="mb-[7px] text-[10px] font-extrabold uppercase tracking-[1.3px] text-[#0d21a1]">Administration</div>
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <h1 class="text-[25px] font-extrabold tracking-[-0.8px] text-[#171717]">Manajemen Role</h1>
+            <h1 class="ui-page-title">Manajemen Role</h1>
             @can('role_management.create')
                 <a href="{{ route('admin.roles.create') }}"
                     class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0d21a1] px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-[#091772]"><svg

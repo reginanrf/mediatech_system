@@ -25,6 +25,9 @@ class StoreGoodsIssueRequest extends FormRequest
             'items.*.quantity' => ['required', UpdateStockService::validateWholeUnitQuantity(...)],
             'items.*.serial_ids' => ['present', 'array'],
             'items.*.serial_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+            'recipient' => [$this->routeIs('delivery-notes.store') ? 'required' : 'nullable', 'string', 'max:255'],
+            'delivery_date' => [$this->routeIs('delivery-notes.store') ? 'required' : 'nullable', 'date_format:Y-m-d'],
+            'supplier_po_id' => [$this->routeIs('delivery-notes.store') ? 'required' : 'nullable', 'integer', 'min:1'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }

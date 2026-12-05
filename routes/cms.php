@@ -11,6 +11,9 @@ Route::get('/cms', [CmsController::class, 'index'])
     ->middleware('permission:cms.read')->name('cms.pages.index');
 Route::get('/cms/pages', [CmsController::class, 'index'])
     ->middleware('permission:cms.read')->name('cms.pages.list');
+Route::get('/cms/pages/{page}/edit', [CmsController::class, 'index'])
+    ->whereIn('page', ['home', 'about', 'vm', 'products', 'projects', 'customers', 'partners', 'testi', 'contact'])
+    ->middleware(['permission:cms.read', 'permission:cms.update'])->name('cms.pages.edit');
 Route::get('/cms/preview-draft', [CmsController::class, 'preview'])
     ->middleware('permission:cms.read')->name('cms.pages.preview');
 Route::get('/cms/partners', [CmsController::class, 'partners'])

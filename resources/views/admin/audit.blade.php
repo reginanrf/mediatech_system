@@ -7,9 +7,9 @@
 @section('content')
 <div class="operations-page space-y-5">
     <header>
-        <p class="text-xs font-bold text-primary-600">Governance</p>
+        <p class="mb-2 text-xs font-bold text-primary-600">Governance</p>
         <h1 class="ui-page-title">Audit Log</h1>
-        <p class="mt-1 text-sm text-neutral-600">Telusuri waktu, pelaku, dan perubahan data operasional.</p>
+            <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-neutral-500">Jejak aktivitas penting untuk transparansi dan penelusuran perubahan data.</p>
     </header>
 <form class="op-form" method="get"><label>Aksi<select name="action"><option value="">Semua aktivitas</option>@foreach($actions as $action)<option @selected(request('action') === $action)>{{ $action }}</option>@endforeach</select></label><div><button>Terapkan</button> @can('audit.export')<button name="export" value="1">Export log</button>@endcan</div></form>
 <div class="overflow-x-auto rounded-xl border border-neutral-200 bg-white"><table>

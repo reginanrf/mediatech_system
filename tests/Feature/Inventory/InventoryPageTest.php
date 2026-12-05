@@ -43,11 +43,14 @@ class InventoryPageTest extends InventoryTestCase
 
     public function test_forms_and_all_four_pagers_are_available_to_authorized_poster(): void
     {
-        $response = $this->actingAs($this->userWithPermissions())->get(self::URL)->assertOk()
-            ->assertSee('id="goods-in-form"', false)->assertSee('id="goods-out-form"', false)
-            ->assertSee('Konfirmasi &amp; keluarkan stok', false)->assertDontSee('name="supplier_id"', false)
-            ->assertDontSee('name="unit_cost"', false);
-        foreach (['inventory-stock', 'inventory-movement', 'inventory-issue', 'inventory-confirm'] as $prefix) {
+        $index = $this->actingAs($this->userWithPermissions())->get(self::URL)->assertOk()
+            ->assertSee(route('inventory.goods-in.create'))->assertSee(route('inventory.goods-out.create'))
+            ->assertDontSee('id="goods-in-form"', false)->assertDontSee('id="goods-out-form"', false);
+        $this->get(route('inventory.goods-in.create'))->assertOk()->assertSee('id="goods-in-form"', false)
+            ->assertDontSee('name="supplier_id"', false)->assertDontSee('name="unit_cost"', false);
+        $dispatch = $this->get(route('inventory.goods-out.create'))->assertOk()->assertSee('id="goods-out-form"', false)
+            ->assertSee('Konfirmasi &amp; keluarkan stok', false);
+        foreach (['inventory-stock' => $index, 'inventory-movement' => $index, 'inventory-issue' => $dispatch, 'inventory-confirm' => $dispatch] as $prefix => $response) {
             foreach (['size', 'prev', 'next', 'count', 'page'] as $control) {
                 $response->assertSee('id="'.$prefix.'-'.$control.'"', false);
             }

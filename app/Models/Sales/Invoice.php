@@ -36,6 +36,7 @@ class Invoice extends Model
         'invoice_date',
         'due_date',
         'invoice_type',
+        'installment_percent',
         'status',
         'total_amount',
         'notes',
@@ -44,6 +45,7 @@ class Invoice extends Model
     protected function casts(): array
     {
         return [
+            'installment_percent' => 'decimal:2',
             'subtotal' => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'tax_rate' => 'decimal:4',

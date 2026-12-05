@@ -59,8 +59,14 @@ Route::prefix('quotations')->name('quotations.')->group(function () {
 Route::prefix('customer-pos')->name('customer-pos.')->group(function () {
     Route::get('/', [CustomerPurchaseOrderController::class, 'index'])
         ->middleware('permission:customer_pos.read')->name('index');
+    Route::get('/create', [CustomerPurchaseOrderController::class, 'create'])
+        ->middleware('permission:customer_pos.create')->name('create');
+    Route::get('/{customerPo}/sales-order/create', [CustomerPurchaseOrderController::class, 'salesOrderForm'])
+        ->middleware(['permission:customer_pos.read', 'permission:sales_orders.create'])->name('sales-order.create');
     Route::post('/', [CustomerPurchaseOrderController::class, 'store'])
         ->middleware('permission:customer_pos.create')->name('store');
+    Route::get('/{customerPo}', [CustomerPurchaseOrderController::class, 'show'])->whereNumber('customerPo')
+        ->middleware('permission:customer_pos.read')->name('show');
     Route::get('/{customerPo}/attachment', [CustomerPurchaseOrderController::class, 'attachment'])
         ->middleware('permission:customer_pos.read')->name('attachment');
     Route::post('/{customerPo}/sales-order', [CustomerPurchaseOrderController::class, 'createSalesOrder'])

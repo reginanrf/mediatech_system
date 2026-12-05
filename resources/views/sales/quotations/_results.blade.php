@@ -40,7 +40,7 @@
                         <td class="whitespace-nowrap px-5 py-4">
                             <button type="button" data-modal-url="{{ route('quotations.show', $q) }}" class="font-semibold text-primary-600 hover:underline">Detail</button>
                             @if($q->status === 'Draft')
-                                <button type="button" data-modal-url="{{ route('quotations.edit', $q) }}" class="ml-3 font-semibold text-primary-600 hover:underline">Edit</button>
+                                <a href="{{ route('quotations.edit', $q) }}" class="ml-3 font-semibold text-primary-600 hover:underline">Edit</a>
                             @endif
                             <a class="ml-3 font-semibold text-primary-600 hover:underline"
                                href="{{ route('quotations.print', ['quotation' => $q, 'autoprint' => 1]) }}"

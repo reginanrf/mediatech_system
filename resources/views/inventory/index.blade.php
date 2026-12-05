@@ -16,16 +16,16 @@
 
         <div class="mb-6 flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
             <div>
-                <p class="mb-[7px] text-[12px] font-bold text-primary-500">Operations</p>
+                <p class="mb-2 text-xs font-bold text-primary-600">Operations</p>
                 <h1 class="ui-page-title">Inventory</h1>
-                <p class="mt-[6px] max-w-2xl text-[12px] leading-relaxed text-neutral-600">Pantau stok, penerimaan barang, pengeluaran aktual, dan histori stock movement.</p>
+            <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-neutral-500">Pantau stok, penerimaan barang, pengeluaran aktual, dan histori stock movement.</p>
             </div>
             <div class="flex shrink-0 flex-wrap gap-2">
                 @if(auth()->user()->can('inventory.update') && auth()->user()->can('inventory.post'))
-                    <x-ui.button data-open-dialog="goods-out-dialog"><svg class="ui-icon" aria-hidden="true"><use href="#inventory-icon-out"/></svg>Goods out</x-ui.button>
+                    <a class="ui-button ui-button-primary" href="{{ route('inventory.goods-out.create') }}"><svg class="ui-icon" aria-hidden="true"><use href="#inventory-icon-out"/></svg>Goods out</a>
                 @endif
                 @if(auth()->user()->can('inventory.create') && auth()->user()->can('inventory.post'))
-                    <x-ui.button variant="primary" data-open-dialog="goods-in-dialog"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>Goods in</x-ui.button>
+                    <a class="ui-button ui-button-primary" href="{{ route('inventory.goods-in.create') }}"><svg class="ui-icon" aria-hidden="true"><use href="#i-plus"/></svg>Goods in</a>
                 @endif
             </div>
         </div>
@@ -85,66 +85,6 @@
             <x-ui.pagination prefix="inventory-stock"/>
         </section>
 
-        @if(auth()->user()->can('inventory.create') && auth()->user()->can('inventory.post'))
-            <x-ui.modal id="goods-in-dialog" title="Goods In">
-                <form id="goods-in-form" novalidate>
-                    <div class="ui-dialog-body grid grid-cols-1 gap-x-[13px] gap-y-[14px] sm:grid-cols-2">
-                        <div class="ui-field"><label for="receipt-product">Barang</label><x-ui.select id="receipt-product" name="product_id" required/></div>
-                        <div class="ui-field"><label for="receipt-warehouse">Gudang</label><x-ui.select id="receipt-warehouse" name="warehouse_id" required/></div>
-                        <div class="ui-field"><label for="receipt-reference">Nomor dokumen penerimaan</label><x-ui.input id="receipt-reference" name="reference" placeholder="Kosongkan untuk nomor otomatis" maxlength="50"/></div>
-                        <div class="ui-field"><label for="receipt-quantity">Jumlah diterima</label><x-ui.input type="number" id="receipt-quantity" name="quantity" min="1" max="999999999999999" step="1" placeholder="0" value="1" required/></div>
-                        <div class="ui-field"><label for="receipt-serial">Nomor serial (opsional)</label><x-ui.textarea id="receipt-serial" name="serial" rows="1" class="min-h-0" aria-describedby="receipt-serial-hint" placeholder="Kosongkan untuk serial otomatis"/><p id="receipt-serial-hint" class="mt-[5px] text-[11px] text-neutral-500">Pisahkan beberapa serial dengan koma atau baris baru.</p></div>
-                        <div class="ui-field"><label for="receipt-notes">Catatan</label><x-ui.input id="receipt-notes" name="notes" placeholder="Keterangan singkat" maxlength="1000"/></div>
-                        <p id="receipt-error" role="alert" class="border-l-2 border-error-500 pl-3 sm:col-span-2" hidden></p>
-                    </div>
-                    <div class="ui-dialog-footer"><x-ui.button data-close-dialog>Batal</x-ui.button><x-ui.button variant="primary" type="submit">Konfirmasi penerimaan</x-ui.button></div>
-                </form>
-            </x-ui.modal>
-        @endif
-
-        @if(auth()->user()->can('inventory.update') && auth()->user()->can('inventory.post'))
-            <x-ui.modal id="goods-out-dialog" class="inventory-wide-dialog" title="Goods Out">
-                <form id="goods-out-form" novalidate>
-                    <div class="ui-dialog-body space-y-[14px]">
-                        <div class="ui-field"><label for="issue-order">Sales Order *</label><x-ui.select id="issue-order" name="sales_order" required/></div>
-                        @can('inventory.export')
-                            <x-ui.table-tools target="issue-lines"/>
-                        @endcan
-                        <div>
-                            <x-ui.table caption="Barang Sales Order yang akan dikeluarkan" table-class="inventory-fixed-table min-w-[920px]">
-                                <colgroup><col class="w-[64px]"><col class="w-[110px]"><col class="w-[300px]"><col class="w-[120px]"><col class="w-[126px]"><col class="w-[200px]"></colgroup>
-                                <thead><tr><th scope="col">Pilih</th><th scope="col">SKU</th><th scope="col">Produk</th><th scope="col">Stok tersedia</th><th scope="col">Qty keluar</th><th scope="col">Gudang</th></tr></thead>
-                                <tbody id="issue-lines"></tbody>
-                            </x-ui.table>
-                            <x-ui.pagination prefix="inventory-issue"/>
-                        </div>
-                        <div class="ui-field"><label for="issue-notes">Catatan pengiriman</label><x-ui.textarea id="issue-notes" name="notes" rows="3" maxlength="1000" placeholder="Nomor surat jalan / catatan"/></div>
-                        <p id="issue-error" role="alert" class="border-l-2 border-error-500 pl-3" hidden></p>
-                    </div>
-                    <div class="ui-dialog-footer"><x-ui.button data-close-dialog>Batal</x-ui.button><x-ui.button variant="primary" type="submit">Periksa &amp; konfirmasi</x-ui.button></div>
-                </form>
-            </x-ui.modal>
-
-            <x-ui.confirm-modal id="goods-out-confirm-dialog" title="Konfirmasi Goods Out" description="Stok gudang akan berkurang." :confirm-label="'Konfirmasi & keluarkan stok'">
-                <div class="inventory-notice break-words">
-                    SO <strong id="issue-confirm-order"></strong> · <span id="issue-confirm-customer"></span>
-                    <p class="whitespace-pre-wrap">Catatan: <span id="issue-confirm-notes"></span></p>
-                </div>
-                @can('inventory.export')
-                    <x-ui.table-tools target="issue-confirm-rows"/>
-                @endcan
-                <div class="mt-3">
-                    <x-ui.table caption="Rincian konfirmasi Goods Out" table-class="inventory-fixed-table min-w-[520px]">
-                        <colgroup><col class="w-[100px]"><col><col class="w-[90px]"><col class="w-[140px]"></colgroup>
-                        <thead><tr><th scope="col">SKU</th><th scope="col">Produk</th><th scope="col">Qty</th><th scope="col">Gudang</th></tr></thead>
-                        <tbody id="issue-confirm-rows"></tbody>
-                    </x-ui.table>
-                    <x-ui.pagination prefix="inventory-confirm"/>
-                </div>
-                <p id="issue-confirm-error" role="alert" class="mt-3 border-l-2 border-error-500 pl-3" hidden></p>
-            </x-ui.confirm-modal>
-        @endif
-
         <x-ui.modal id="movements-dialog" class="inventory-wide-dialog" title="Stock Movement" description="Histori penerimaan dan pengeluaran stok.">
             <div class="ui-dialog-body">
                 <x-ui.filter-bar class="mb-3">
@@ -170,11 +110,3 @@
 @push('scripts')
     @include('inventory.partials.scripts')
 @endpush
-
-@if(request('action') === 'goods-out')
-    @push('scripts')
-    <script>
-        window.addEventListener('load', () => document.querySelector('[data-open-dialog="goods-out-dialog"]')?.click());
-    </script>
-    @endpush
-@endif

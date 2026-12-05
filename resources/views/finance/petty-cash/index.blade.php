@@ -8,7 +8,7 @@
     <div class="mb-6">
         <div class="mb-[7px] text-[12px] font-bold text-[#0d21a1]">Finance workspace</div>
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <h1 class="m-0 text-[31px] font-semibold leading-tight tracking-[-0.8px] text-[#171717] sm:text-[31px]">Petty Cash</h1>
+            <h1 class="ui-page-title">Petty Cash</h1>
             @can('petty_cash.create')
                 <a href="{{ route('petty-cash.create') }}"
                     class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0d21a1] px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-[#091772]"><svg

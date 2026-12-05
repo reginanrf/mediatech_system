@@ -7,11 +7,9 @@
 @section('content')
     <div class="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-start">
         <div>
-            <div class="mb-[7px] text-[12px] font-bold text-primary-500">Sales workspace</div>
-            <h1 class="m-0 font-heading text-[27px] font-semibold leading-tight tracking-[-0.8px] text-neutral-900 sm:text-[31px]">Invoice</h1>
-            <p class="mt-[6px] max-w-2xl text-[13px] leading-relaxed text-neutral-500">
-                Tagihan berdasarkan barang keluar atau termin yang disepakati. Hindari penagihan ganda.
-            </p>
+            <p class="mb-2 text-xs font-bold text-primary-600">Finance workspace</p>
+            <h1 class="ui-page-title">Invoice</h1>
+            <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-neutral-500">Tagihan berdasarkan barang keluar atau termin yang disepakati. Hindari penagihan ganda.</p>
         </div>
         @can('invoices.create')
             <a href="{{ route('invoices.create') }}"

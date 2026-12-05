@@ -12,13 +12,19 @@ class RolePermissionSeeder extends Seeder
 
     public function run(): void
     {
+        $this->applyDefaults();
+    }
+
+    public function applyDefaults(?array $newCodes = null, array $newRoles = []): void
+    {
         $permissions = DB::table('permissions')->get()->keyBy('permission_code');
         $allPermissionCodes = $permissions->keys()->all();
 
         $grant = [
             'Super Admin' => $allPermissionCodes,
-            'Purchasing' => ['dashboard.read', 'sales_orders.read', 'supplier_pos.read', 'supplier_pos.create', 'supplier_pos.update', 'master_data.read'],
+            'Purchasing' => ['delivery_notes.read', 'delivery_notes.export', 'supplier_pos.export', 'dashboard.read', 'sales_orders.read', 'supplier_pos.read', 'supplier_pos.create', 'supplier_pos.update', 'master_data.read'],
             'Sales' => [
+                'customer_pos.export', 'delivery_notes.read', 'delivery_notes.export',
                 'customer_pos.read', 'customer_pos.create',
                 'dashboard.read', 'dashboard.export',
                 'quotations.read', 'quotations.create', 'quotations.update', 'quotations.soft_delete', 'quotations.restore', 'quotations.export',
@@ -36,6 +42,7 @@ class RolePermissionSeeder extends Seeder
                 'commissions.read', 'commissions.read_all', 'commissions.export',
             ],
             'Warehouse' => [
+                'delivery_notes.read', 'delivery_notes.export',
                 'supplier_pos.read',
                 'dashboard.read', 'dashboard.export',
                 'sales_orders.read',
@@ -69,6 +76,12 @@ class RolePermissionSeeder extends Seeder
         ];
 
         foreach ($grant as $roleName => $codes) {
+            if ($newCodes !== null && ! in_array($roleName, $newRoles, true)) {
+                $codes = array_intersect($codes, $newCodes);
+            }
+            if (! $codes || ! DB::table('roles')->where('role_name', $roleName)->exists()) {
+                continue;
+            }
             $roleId = $this->roleId($roleName);
             foreach (array_unique($codes) as $code) {
                 if (! $permissions->has($code)) {
@@ -79,6 +92,10 @@ class RolePermissionSeeder extends Seeder
                     ['granted_by' => null, 'granted_at' => now()]
                 );
             }
+        }
+
+        if ($newCodes !== null) {
+            return;
         }
 
         // Bersihkan grant lama yang mungkin pernah diberikan ke role selain Super Admin.

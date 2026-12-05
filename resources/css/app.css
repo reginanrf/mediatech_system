@@ -103,3 +103,9 @@
 }
 
 
+
+@media (min-width: 768px) {
+    #sidebar-toggle:checked ~ #sidebar { translate: -100% 0; }
+    #sidebar-toggle:checked ~ #sidebar + div { margin-left: 0; }
+    #sidebar-toggle:checked ~ label[for="sidebar-toggle"] { display: none; }
+}

@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('permission:inventory.read')->prefix('inventory')->name('inventory.')->group(function () {
     Route::get('/', InventoryController::class)->name('index');
+    Route::get('/goods-in/create', InventoryController::class)->middleware(['permission:inventory.create', 'permission:inventory.post'])->name('goods-in.create');
+    Route::get('/goods-out/create', InventoryController::class)->middleware(['permission:inventory.update', 'permission:inventory.post'])->name('goods-out.create');
     Route::get('/stocks', [InventoryController::class, 'stocks'])->name('stocks');
     Route::get('/movements', [InventoryController::class, 'movements'])->name('movements');
     Route::get('/orders', [InventoryController::class, 'orders'])->middleware('permission:inventory.update')->name('orders');

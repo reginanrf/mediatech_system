@@ -15,9 +15,10 @@ class ReceiptAllocationService
         return DB::table('goods_receipt_items as r')->join('goods_receipts as g', 'g.receipt_id', '=', 'r.receipt_id')
             ->join('supplier_purchase_order_items as l', 'l.id', '=', 'r.supplier_po_item_id')
             ->join('supplier_purchase_orders as po', 'po.id', '=', 'l.supplier_po_id')
-            ->where('g.status', 'Posted')->whereNull('g.deleted_at')
+            ->whereIn('g.status', ['Draft', 'Posted'])->whereNull('g.deleted_at')
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('stock_movements as posted')->whereColumn('posted.receipt_item_id', 'r.receipt_item_id'))
             ->whereRaw('r.quantity_received > r.allocated_quantity')
-            ->select('r.receipt_item_id', 'r.product_id', 'g.warehouse_id', 'g.receipt_number', 'l.so_item_id', 'po.sales_order_id')
+            ->select('r.receipt_item_id', 'r.product_id', 'g.warehouse_id', 'g.receipt_number', 'l.supplier_po_id', 'po.supplier_name', 'l.so_item_id', 'po.sales_order_id')
             ->selectRaw('r.quantity_received - r.allocated_quantity AS available');
     }
 

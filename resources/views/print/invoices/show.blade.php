@@ -4,6 +4,10 @@
 @section('back_url', route('invoices.show', $invoice))
 
 @section('content')
+    @if($invoice->invoice_type === 'Termin')
+        <p class="mb-3 text-sm">{{ $invoice->installment_percent === null ? 'Invoice termin historis — persentase belum direkonsiliasi.' : 'Termin '.$invoice->installment_percent.'% · Rincian item adalah dasar perhitungan Sales Order.' }}</p>
+    @endif
+
     <header class="company">
         <div class="company-brand">
             @if (!empty($companySettings?->logo_path))

@@ -8,8 +8,7 @@
     <div class="mb-6">
         <div class="mb-[7px] text-[12px] font-bold text-[#0d21a1]">Administration</div>
         <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <h1 class="m-0 text-[24px] font-extrabold leading-tight tracking-[-0.8px] text-[#171717] sm:text-[25px]">User
-                Management</h1>
+            <h1 class="ui-page-title">User Management</h1>
             @if (auth()->user()?->isSuperAdmin() &&
                     auth()->user()?->can('users.create') &&
                     auth()->user()?->can('users.assign_roles'))

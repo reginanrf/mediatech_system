@@ -23,6 +23,7 @@ class StoreGoodsReceiptRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'receipt_date' => ['nullable', 'date_format:Y-m-d'],
             'await_serials' => ['sometimes', 'boolean'],
             'supplier_po_item_id' => ['nullable', 'integer', 'min:1'],
             'product_id' => ['required', 'integer', 'min:1'],

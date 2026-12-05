@@ -6,9 +6,9 @@
 
 @section('content')
     <div class="mb-6">
-        <div class="mb-[7px] text-[12px] font-bold text-[#0d21a1]">Finance workspace</div>
-        <h1 class="m-0 text-[31px] font-semibold leading-tight tracking-[-0.8px] text-[#171717] sm:text-[31px]">Cash Flow</h1>
-        <p class="mt-[6px] max-w-2xl text-[14px] leading-relaxed text-[#737373]">Pencatatan sederhana kas masuk dan keluar — bukan sistem akuntansi penuh.</p>
+        <p class="mb-2 text-xs font-bold text-primary-600">Finance workspace</p>
+        <h1 class="ui-page-title">Cash Flow</h1>
+            <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-neutral-500">Pencatatan sederhana kas masuk dan keluar — bukan sistem akuntansi penuh.</p>
     </div>
 
     <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">

@@ -4,68 +4,84 @@
 @section('page_breadcrumb', 'Workspace')
 
 @section('content')
-<div class="operations-page space-y-6">
-    <header class="flex flex-wrap items-start justify-between gap-3">
+@php
+    $hour = now('Asia/Jakarta')->hour;
+    $greeting = match (true) {
+        $hour < 11 => 'Selamat pagi',
+        $hour < 15 => 'Selamat siang',
+        $hour < 18 => 'Selamat sore',
+        default => 'Selamat malam',
+    };
+@endphp
+<div class="operations-page dashboard-page space-y-[18px]">
+    <header class="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div><p class="text-xs font-bold text-primary-600">Ringkasan untuk {{ auth()->user()->roles->pluck('role_name')->join(', ') }}</p>
-            <h1 class="ui-page-title">Selamat datang, {{ auth()->user()->name }}.</h1>
-            <p class="mt-1 text-sm text-neutral-600">Aktivitas operasional Meditech · {{ now('Asia/Jakarta')->locale('id')->translatedFormat('j F Y') }}</p>
+            <h1 class="mt-2 text-[25px] leading-[1.5] font-[760] tracking-[-0.8px] text-neutral-900">{{ $greeting }}, {{ Str::before(auth()->user()->name, ' ') }}.</h1>
+            <p class="mt-1.5 text-xs text-neutral-500">Berikut ringkasan aktivitas operasional Meditech hari ini, {{ now('Asia/Jakarta')->locale('id')->translatedFormat('j F Y') }}.</p>
         </div>
-        @can('dashboard.export')<a class="op-link" href="{{ route('dashboard', ['export' => 1]) }}">Export report</a>@endcan
+        @can('dashboard.export')<a class="ui-button ui-button-secondary print:hidden" href="{{ route('dashboard', ['export' => 1]) }}"><svg class="ui-icon"><use href="#i-download"/></svg>Export report</a>@endcan
     </header>
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        @foreach ($cards as [$label, $value, $route, $money, $icon])
-            <a class="op-panel hover:border-primary-200" href="{{ route($route) }}">
-                <span class="flex items-center justify-between gap-2 text-sm font-semibold text-neutral-600">{{ $label }}
-                    <svg class="size-8 rounded-lg bg-primary-50 p-2 text-primary-600" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#{{ $icon }}"/></svg>
+        @foreach ($cards as [$label, $value, $route, $money, $icon, $hint])
+            <a class="dashboard-card hover:border-primary-200" href="{{ route($route) }}">
+                <span class="flex items-center justify-between gap-2 text-[11px] font-semibold text-neutral-500">{{ $label }}
+                    <svg class="size-8 rounded-lg p-2 {{ $route === 'inventory.index' ? 'bg-red-50 text-red-700' : ($money && $route === 'invoices.index' ? 'bg-amber-50 text-amber-700' : 'bg-primary-50 text-primary-600') }}" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#{{ $icon }}"/></svg>
                 </span>
-                <strong class="mt-2 block text-[clamp(1.2rem,1.6vw,1.8rem)] text-neutral-900">{{ $money ? 'Rp ' : '' }}{{ number_format($value, 0, ',', '.') }}</strong>
+                <strong class="mt-3 block text-[25px] font-[760] tracking-[-0.7px] text-neutral-900">{{ $money ? 'Rp ' : '' }}{{ $money && $value >= 1000000 ? number_format($value / 1000000, 1, ',', '.').' jt' : number_format($value, 0, ',', '.') }}{{ $route === 'inventory.index' ? ' SKU' : '' }}</strong>
+                <span class="mt-1 block text-[11px] text-neutral-500">{{ $hint }}</span>
             </a>
         @endforeach
     </div>
-    <div class="grid gap-4 lg:grid-cols-3">
+    <div class="grid gap-4 lg:grid-cols-[3fr_2fr]">
         @if($series)
-        <section class="op-panel lg:col-span-2">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-                <div><h2>Ringkasan penjualan</h2><p class="text-xs text-neutral-500">Nilai quotation approved &amp; sales order</p></div>
-                <nav aria-label="Periode grafik" class="flex gap-1 text-xs">@foreach([6, 12] as $period)
-                    <a href="{{ route('dashboard', ['months' => $period]) }}" class="rounded-md px-2 py-1 {{ $months === $period ? 'bg-primary-50 font-bold text-primary-700' : 'text-neutral-500' }}">{{ $period }} bulan</a>
-                @endforeach</nav>
-            </div>
-            @php $maximum = max(1, collect($series)->flatten()->max()); @endphp
-            <div class="mt-6 flex gap-1 overflow-x-auto" role="img" aria-label="Grafik penjualan {{ $months }} bulan">
-                @foreach(array_keys(reset($series)) as $month)
-                    <div class="min-w-7 flex-1 text-center">
-                        <div class="flex h-36 items-end justify-center gap-0.5 border-b border-neutral-200">
-                            @foreach($series as $label => $values)
-                                <div class="w-3 max-w-[35%] rounded-t {{ $label === 'Sales Order' ? 'bg-primary-600' : 'bg-secondary-500' }}"
-                                    style="height: {{ round(100 * $values[$month] / $maximum, 2) }}%" title="{{ $label }} · {{ $month }} ? Rp {{ number_format($values[$month], 0, ',', '.') }}"></div>
-                            @endforeach
-                        </div>
-                        <span class="mt-1 block text-[10px] text-neutral-600">{{ explode(' ', $month)[0] }}</span>
+            @php
+                $label = array_key_first($series);
+                $monthsSeries = $series[$label];
+                $maximum = max(1, max($monthsSeries));
+            @endphp
+            <section class="dashboard-panel">
+                <header class="dashboard-panel-head">
+                    <div><h2>Ringkasan penjualan</h2><p>Nilai {{ $label }} · {{ $months }} bulan terakhir</p></div>
+                    <form><select name="months" aria-label="Periode grafik" onchange="this.form.requestSubmit()">@foreach([6,12] as $period)<option value="{{ $period }}" @selected($months === $period)>{{ $period }} bulan</option>@endforeach</select></form>
+                </header>
+                <div class="p-[18px]"><strong class="text-[23px] tracking-tight">Rp {{ number_format(array_sum($monthsSeries), 0, ',', '.') }}</strong>
+                    <div class="mt-3 flex items-end justify-between gap-1 border-b border-neutral-100 pb-2" role="img" aria-label="Grafik {{ $label }} {{ $months }} bulan">
+                        @foreach($monthsSeries as $month => $value)
+                            <div class="min-w-0 flex-1 text-center" title="{{ $month }} · Rp {{ number_format($value, 0, ',', '.') }}">
+                                <div class="flex h-[108px] items-end justify-center"><span class="block w-8 max-w-[65%] rounded-t-[5px] {{ $loop->last ? 'bg-primary-600' : 'bg-[#b5bce6]' }}" style="height: {{ $value / $maximum * 100 }}%"></span></div>
+                                <span class="mt-2 block text-[10px]">{{ explode(' ', $month)[0] }}</span>
+                            </div>
+                        @endforeach
                     </div>
-                @endforeach
-            </div>
-            <div class="mt-3 flex flex-wrap gap-4 text-xs">@foreach($series as $label => $values)
-                <span><i class="mr-1 inline-block size-2 rounded-full {{ $label === 'Sales Order' ? 'bg-primary-600' : 'bg-secondary-500' }}"></i>{{ $label }}</span>
-            @endforeach</div>
-        </section>
+                </div>
+            </section>
         @endif
-        <section class="op-panel"><h2>Perlu tindakan</h2>
-            @forelse($actions as [$count, $label, $route])
-                <a href="{{ route($route) }}" class="mt-3 flex items-center gap-3 rounded-lg border border-neutral-100 p-3 text-sm hover:bg-primary-50"><strong class="text-primary-700">{{ $count }}</strong>{{ $label }}</a>
-            @empty<p class="mt-3 text-sm text-neutral-500">Tidak ada tindakan tertunda.</p>@endforelse
+        <section class="dashboard-panel"><header class="dashboard-panel-head"><div><h2>Perlu tindakan</h2><p>Item yang membutuhkan tindak lanjut</p></div><span class="rounded-md bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700">{{ count($actions) }} item</span></header>
+            <div class="divide-y divide-neutral-100 px-[18px] py-2">
+                @forelse($actions as [$count, $label, $route])
+                    <a href="{{ route($route) }}" class="flex items-start gap-3 py-3 text-xs">
+                        <i class="mt-1.5 size-2 shrink-0 rounded-full {{ $route === 'inventory.index' ? 'bg-red-600' : ($route === 'payments.index' ? 'bg-primary-600' : 'bg-secondary-500') }}"></i>
+                        <span class="flex-1"><strong>{{ $count }} {{ $label }}</strong><span class="mt-1 block text-[11px] text-neutral-500">{{ ['inventory.index'=>'Inventory monitoring','quotations.index'=>'Sales workspace','payments.index'=>'Finance workspace'][$route] }}</span></span>
+                        <b class="self-center text-primary-600">{{ $route === 'quotations.index' ? 'Review' : 'Lihat' }}</b>
+                    </a>
+                @empty<p class="py-4 text-xs text-neutral-500">Tidak ada tindakan tertunda.</p>@endforelse
+            </div>
         </section>
     </div>
-    @if($recent->isNotEmpty())
-    <section class="op-panel"><h2>Transaksi terbaru</h2><div class="mt-3 overflow-x-auto"><table>
-        <thead><tr><th>Referensi</th><th>Customer</th><th>Tanggal</th><th>Nilai</th><th>Status</th></tr></thead>
-        <tbody>@foreach($recent as $r)<tr><td><a href="{{ route($r->route, ['search' => $r->reference]) }}">{{ $r->reference }}</a></td><td>{{ $r->customer }}</td><td>{{ $r->date }}</td><td>Rp {{ number_format($r->grand_total, 0, ',', '.') }}</td><td>{{ $r->status }}</td></tr>@endforeach</tbody>
-    </table></div></section>
-    @endif
-    <section class="op-panel"><h2>Akses cepat</h2><div class="mt-3 flex flex-wrap gap-2">
-        @foreach([['quotations.create', 'quotations.create', 'Buat quotation'], ['invoices.create', 'invoices.create', 'Buat invoice'], ['inventory.read', 'goods-receipts.index', 'Penerimaan Barang'], ['payments.create', 'payments.create', 'Catat payment'], ['petty_cash.create', 'petty-cash.create', 'Cash out'], ['master_data.read', 'master-data.index', 'Master data'], ['cms.read', 'cms.pages.index', 'CMS Content']] as [$permission, $route, $label])
-            @can($permission)<a href="{{ route($route) }}" class="rounded-lg border border-primary-100 px-3 py-2 text-xs font-semibold text-primary-700 hover:bg-primary-50">{{ $label }}</a>@endcan
-        @endforeach
-    </div></section>
+    <div class="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <section class="dashboard-panel"><header class="dashboard-panel-head"><div><h2>Transaksi terbaru</h2><p>Aktivitas transaksi lintas modul sesuai hak akses</p></div></header>
+            @can('dashboard.export')<div class="flex justify-end gap-2 p-2 print:hidden"><a class="ui-button ui-button-secondary ui-button-sm" href="{{ route('dashboard', ['export'=>'transactions']) }}">Ekspor Excel/CSV</a><button class="ui-button ui-button-secondary ui-button-sm" onclick="window.print()">Cetak / Simpan PDF</button></div>@endcan
+            <div class="overflow-x-auto"><table><thead><tr><th>Referensi</th><th>Customer / Keterangan</th><th>Tanggal</th><th>Nilai</th><th>Status</th></tr></thead>
+                <tbody>@forelse($recent as $r)<tr><td><a href="{{ route($r->route, ['search'=>$r->reference]) }}">{{ $r->reference }}</a></td><td>{{ $r->customer }}</td><td>{{ $r->date }}</td><td>Rp {{ number_format($r->grand_total, 0, ',', '.') }}</td><td><span class="rounded bg-primary-50 px-2 py-1 text-[10px] font-semibold text-primary-700">{{ $r->status }}</span></td></tr>@empty<tr><td colspan="5">Belum ada transaksi.</td></tr>@endforelse</tbody>
+            </table></div>
+        </section>
+        <section class="dashboard-panel"><header class="dashboard-panel-head"><div><h2>Akses cepat</h2><p>Pintasan aktivitas yang umum dilakukan</p></div></header>
+            <div class="grid grid-cols-2 gap-2.5 p-[18px] sm:grid-cols-3">
+                @foreach([['quotations.create','quotations.create','Buat quotation','Penawaran baru','i-quotation'],['invoices.create','invoices.create','Buat invoice','Tagihan customer','i-invoice'],['inventory.read','goods-receipts.index','Penerimaan Barang','Operasional Warehouse','i-gin'],['payments.create','payments.create','Catat payment','Penerimaan dana','i-payment'],['petty_cash.create','petty-cash.create','Cash out','Kas kecil','i-swap'],['master_data.read','master-data.index','Master data','Data referensi','i-database'],['cms.read','cms.pages.index','CMS Content','Konten website','i-cms']] as [$permission,$route,$label,$description,$icon])
+                    @can($permission)<a href="{{ route($route) }}" class="rounded-lg border border-[#e8eaf0] px-3 py-4 hover:border-primary-200"><svg class="ui-icon mb-2 text-primary-600"><use href="#{{ $icon }}"/></svg><strong class="block text-xs">{{ $label }}</strong><span class="mt-1 block text-[11px] text-neutral-500">{{ $description }}</span></a>@endcan
+                @endforeach
+            </div>
+        </section>
+    </div>
 </div>
 @endsection

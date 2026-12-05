@@ -15,6 +15,12 @@
         <svg class="absolute h-0 w-0 overflow-hidden" aria-hidden="true" focusable="false"
             xmlns="http://www.w3.org/2000/svg">
             <defs>
+                <symbol id="i-gin" viewBox="0 0 24 24">
+          <path d="M4 15v4h16v-4M12 4v11m0 0-4-4m4 4 4-4" />
+        </symbol>
+                <symbol id="i-gout" viewBox="0 0 24 24">
+          <path d="M4 15v4h16v-4M12 15V4m0 0-4 4m4-4 4 4" />
+        </symbol>
                 <symbol id="i-dashboard" viewBox="0 0 24 24">
                     <rect fill="currentColor" fill-opacity=".14" height="10" rx="2.5" width="8" x="3"
                         y="3"></rect>

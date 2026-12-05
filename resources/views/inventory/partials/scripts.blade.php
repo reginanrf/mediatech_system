@@ -284,13 +284,10 @@ function initializeInventory(root, initial) {
             const body = { product_id: data.get('product_id'), warehouse_id: data.get('warehouse_id'), reference, quantity, serial_numbers: serials.sort(), notes: String(data.get('notes') ?? '').trim() };
             pendingReceipt = postingConfirmation(pendingReceipt, body);
             try {
-                const result = await withPosting(find('goods-in-dialog'), () => fetchJson(urls.receive, pendingReceipt.body));
+                const result = await withPosting(find('goods-in-panel'), () => fetchJson(urls.receive, pendingReceipt.body));
                 if (!result) return;
                 pendingReceipt = null;
-                find('goods-in-dialog').close();
-                receiptForm.reset();
-                receiptMode();
-                await refreshAfterPost(result.message);
+                window.location.assign(root.dataset.doneUrl);
             } catch (error) { errorAt('receipt-error', error); }
         });
         for (const id of ['receipt-reference', 'receipt-quantity', 'receipt-serial']) find(id).addEventListener('input', () => find(id).setCustomValidity(''));
@@ -298,40 +295,6 @@ function initializeInventory(root, initial) {
 
     const issueForm = find('goods-out-form');
     let loadOrder = async () => {};
-    async function refreshOrders() {
-        if (!issueForm) return;
-        ++orderRevision;
-        root.dataset.orderLoading = 'true';
-        currentOrder = null;
-        issueForm.querySelector('[type="submit"]').disabled = true;
-        const selected = find('issue-order').value;
-        find('issue-order').disabled = true;
-        try {
-            orders = await fetchJson(urls.orders);
-            find('issue-order').replaceChildren(...orders.map((o) => new Option(`${o.number} — ${o.customer}`, o.id)));
-            if (orders.some((o) => String(o.id) === selected)) find('issue-order').value = selected;
-            await loadOrder();
-        } catch (error) {
-            errorAt('issue-error', error);
-            throw error;
-        } finally {
-            find('issue-order').disabled = false;
-            root.dataset.orderLoading = 'false';
-        }
-    }
-    async function refreshAfterPost(message) {
-        root.dataset.refreshing = 'true';
-        const triggers = [...root.querySelectorAll('[data-open-dialog]')].map((node) => [node, node.disabled]);
-        triggers.forEach(([node]) => { node.disabled = true; });
-        notice(message);
-        try {
-            const results = await Promise.allSettled([loadStocks(), refreshOrders(), ...(movementState.loaded ? [loadMovements()] : [])]);
-            notice(message + (results.some((r) => r.status === 'rejected') ? ' Sebagian tampilan belum diperbarui. Muat ulang untuk melihat data terbaru.' : ''));
-        } finally {
-            root.dataset.refreshing = 'false';
-            triggers.forEach(([node, disabled]) => { node.disabled = disabled; });
-        }
-    }
     if (issueForm) {
         const issuePager = bindRowPager('inventory-issue', 'issue-lines');
         const confirmPager = bindRowPager('inventory-confirm', 'issue-confirm-rows');
@@ -352,8 +315,9 @@ function initializeInventory(root, initial) {
             quantity.disabled = !checkbox.checked;
             quantity.max = limit;
             if (rebuildSerials) {
-                const sources = (stock?.sources ?? []).map(source => new Option(source.receipt_number + ' (' + formatQuantity(source.available) + ')', source.receipt_item_id));
-                row.querySelector('[data-receipt-source]').replaceChildren(new Option('Stok bebas', ''), ...sources);
+                const delivery = !!find('issue-recipient');
+                const sources = (stock?.sources ?? []).filter(source => !delivery || source.supplier_po_id == initial.supplier_po_id).map(source => new Option(source.receipt_number + ' (' + formatQuantity(source.available) + ')', source.receipt_item_id));
+                row.querySelector('[data-receipt-source]').replaceChildren(...(delivery ? [] : [new Option('Stok bebas', '')]), ...sources);
                 quantity.value = !validQuantity(quantity.value) || quantityUnits(quantity.value) > quantityUnits(limit) ? limit : quantity.value;
                 serialList.replaceChildren(...(stock?.serials ?? []).map((s) => {
                     const option = setFields(clone('inventory-serial-option'), { number: s.number });
@@ -467,6 +431,15 @@ function initializeInventory(root, initial) {
             find('issue-error').hidden = !error;
             if (error) return;
             const body = { sales_order_id: currentOrder.id, items: selections, notes: find('issue-notes').value.trim() };
+            if (find('issue-recipient')) {
+                body.supplier_po_id = initial.supplier_po_id;
+                body.recipient = find('issue-recipient').value.trim();
+                body.delivery_date = find('issue-date').value;
+                if (!body.supplier_po_id || selections.some(row => !row.source_receipt_item_id)) {
+                    errorAt('issue-error', new Error('Pilih item, gudang, dan sumber penerimaan dari Supplier PO ini.'));
+                    return;
+                }
+            }
             pendingIssue = postingConfirmation(pendingIssue, body);
             find('issue-confirm-error').hidden = true;
             find('issue-confirm-order').textContent = currentOrder.number;
@@ -486,13 +459,11 @@ function initializeInventory(root, initial) {
                 return row;
             }));
             confirmPager.reset();
-            const source = find('goods-out-dialog');
-            source.close();
-            openDialog(confirmDialog, dialogTriggers.get(source));
+            openDialog(confirmDialog, reviewButton);
         });
         confirmDialog.querySelector('[data-confirm-back]').addEventListener('click', () => {
             confirmDialog.close();
-            find('goods-out-dialog').showModal();
+            reviewButton.focus();
         });
         confirmDialog.querySelector('form').addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -504,16 +475,19 @@ function initializeInventory(root, initial) {
                 pendingIssue = null;
                 confirmDialog.close();
                 find('issue-notes').value = '';
-                await refreshAfterPost(result.message);
+                window.location.assign(root.dataset.doneUrl);
             } catch (error) { errorAt('issue-confirm-error', error); }
         });
         const requested = initial.sales_order_id;
         const deepLink = requested && orders.some((o) => String(o.id) === String(requested));
         if (deepLink) find('issue-order').value = requested;
         void loadOrder().then(() => {
-            if (deepLink) openDialog(find('goods-out-dialog'), root.querySelector('[data-open-dialog="goods-out-dialog"]'));
-            else if (requested) notice('Sales Order tidak ditemukan, sudah selesai, atau tidak memiliki sisa barang untuk dikirim.');
+            if (requested && !deepLink) notice('Sales Order tidak ditemukan, sudah selesai, atau tidak memiliki sisa barang untuk dikirim.');
         }).catch(() => {});
+    }
+    if (!find('inventory-warehouse')) {
+        root.dataset.ready = 'true';
+        return;
     }
     find('inventory-warehouse').append(...initial.warehouses.map((w) => new Option(w.warehouse_name, w.warehouse_id)));
     for (const id of ['inventory-search', 'inventory-warehouse']) {

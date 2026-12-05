@@ -9,10 +9,16 @@ class PermissionSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->writePermissions();
+    }
+
+    public function writePermissions(bool $missingOnly = false): void
+    {
         // Kode modul menggunakan snake_case untuk database; label UI boleh memakai tanda hubung.
         $modules = [
-            'customer_pos' => ['read', 'create'],
-            'supplier_pos' => ['read', 'create', 'update'],
+            'customer_pos' => ['read', 'create', 'export'],
+            'delivery_notes' => ['read', 'export'],
+            'supplier_pos' => ['read', 'create', 'update', 'export'],
             'dashboard' => ['read', 'export'],
             'quotations' => ['read', 'create', 'update', 'soft_delete', 'restore', 'permanent_delete', 'approve', 'export'],
             'sales_orders' => ['read', 'create', 'update', 'cancel', 'cancel_override', 'approve', 'export'],
@@ -41,6 +47,9 @@ class PermissionSeeder extends Seeder
         foreach ($modules as $module => $operations) {
             foreach ($operations as $operation) {
                 $code = $module.'.'.$operation;
+                if ($missingOnly && DB::table('permissions')->where('permission_code', $code)->exists()) {
+                    continue;
+                }
                 DB::table('permissions')->updateOrInsert(
                     ['permission_code' => $code],
                     [
