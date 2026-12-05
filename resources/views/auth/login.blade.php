@@ -35,7 +35,7 @@
                         class="h-[42px] w-[60px] rounded-[7px] bg-white object-contain p-[2px]">
                     <div>
                         <div class="font-heading text-[20px] leading-7 font-bold tracking-[-0.5px]">
-                            <span class="text-secondary-500">Medi</span><span class="text-primary-500">Tech</span>
+                            <span class="text-secondary-500">Medi</span><span class="text-nautral-50">Tech</span>
                         </div>
                         <div class="mt-1 text-[10px] font-bold uppercase tracking-[1.8px] text-white/65">Business System
                         </div>
@@ -45,7 +45,8 @@
                 <div class="relative z-10 mt-auto pt-[78px]">
                     <div
                         class="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[1.5px] text-[#f5d96e]">
-                        <span class="h-[2px] w-[22px] rounded bg-[#eec643]"></span>Meditech System
+                        {{-- <span class="h-[2px] w-[22px] rounded bg-[#eec643]"></span> --}}
+                        Meditech System
                     </div>
                     <h1
                         class="mt-[18px] max-w-[340px] font-heading text-[clamp(27px,3vw,36px)] font-bold leading-[1.25] tracking-[-1.1px]">

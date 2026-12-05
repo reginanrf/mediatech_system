@@ -35,5 +35,7 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->whereNumber('role')->middleware('permission:role_management.update')->name('roles.update');
         Route::delete('/roles/{role}', [RoleController::class, 'destroy'])
             ->whereNumber('role')->middleware('permission:role_management.delete')->name('roles.destroy');
+
+            
     });
 });
