@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Operations;
 
+use App\Models\Sales\CustomerPurchaseOrder;
+use App\Models\Sales\Quotation;
 use App\Models\Sales\SalesOrder;
 use App\Models\Sales\SalesOrderItem;
 use App\Models\User;
 use App\Services\Finance\OrderProfitQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -44,6 +47,24 @@ class PrototypeIntegrationTest extends TestCase
         $this->get(route('workspace.search', ['q' => 'INV']))->assertOk();
     }
 
+    public function test_customer_po_prints_its_registration_and_links_the_private_original_when_available(): void
+    {
+        $disk = Storage::fake('local');
+        $quotation = Quotation::firstOrFail();
+        $po = CustomerPurchaseOrder::create([
+            'po_number' => 'PO-TEST-REG', 'quotation_id' => $quotation->getKey(), 'received_date' => today(),
+            'attachment_path' => 'customer-po/original.pdf', 'attachment_original_name' => 'Commande originale.pdf',
+            'attachment_size' => 10, 'attachment_mime' => 'application/pdf', 'created_by' => auth()->id(),
+        ]);
+        $this->get(route('customer-pos.index'))->assertSee(route('customer-pos.print', $po));
+        $this->get(route('customer-pos.print', $po))->assertOk()->assertSee('REGISTRASI CUSTOMER PO')
+            ->assertSee($po->po_number)->assertSee($quotation->quotation_number)->assertSee('Commande originale.pdf')
+            ->assertSee('Lampiran PO asli belum tersedia.')->assertDontSee(route('customer-pos.attachment', $po));
+        $disk->put($po->attachment_path, 'test attachment');
+        $this->get(route('customer-pos.print', $po))->assertOk()->assertSee(route('customer-pos.attachment', $po))
+            ->assertDontSee('Lampiran PO asli belum tersedia.');
+    }
+
     public function test_installments_reconcile_to_the_sales_order_and_cannot_mix_modes(): void
     {
         $so = SalesOrder::factory()->create(['subtotal' => '1000.00', 'discount_amount' => '0.00', 'tax_rate' => '12', 'tax_amount' => '120.00', 'other_charges' => '0.00', 'grand_total' => '1120.00']);
@@ -54,6 +75,9 @@ class PrototypeIntegrationTest extends TestCase
         $this->post(route('invoices.store'), array_merge($data, ['invoice_type' => 'Barang keluar', 'items' => [['so_item_id' => $item->getKey(), 'quantity' => 1]]]))->assertSessionHasErrors('invoice_type');
         $this->post(route('invoices.store'), $data + ['installment_percent' => '80'])->assertSessionHasErrors('installment_percent');
         $this->post(route('invoices.store'), $data + ['installment_percent' => '66.67'])->assertSessionHasNoErrors();
+        $invoice = DB::table('invoices')->where('sales_order_id', $so->getKey())->orderBy('invoice_id')->first();
+        $this->get(route('invoices.print', $invoice->invoice_id))->assertOk()->assertSee('Dasar perhitungan termin')
+            ->assertSee('33,33%')->assertSee('Rp373,30')->assertSee('Cetak / Simpan PDF');
         $this->assertEquals(1120, DB::table('invoices')->where('sales_order_id', $so->getKey())->sum('grand_total'));
     }
 
@@ -173,5 +197,17 @@ class PrototypeIntegrationTest extends TestCase
         $this->assertDatabaseHas('goods_issues', ['supplier_po_id' => $order->id, 'recipient' => 'PIC Customer']);
         $this->get(route('goods-receipts.show', $sources->first()->receipt_id))->assertOk();
         $this->get(route('supplier-pos.show', $order->id))->assertOk();
+        $this->get(route('supplier-pos.print', $order->id))->assertOk()->assertSee('Supplier uji')
+            ->assertSee('Rp361,50')->assertSee('TOTAL PEMBELIAN');
+        $this->get(route('goods-receipts.print', $sources->first()->receipt_id))->assertOk()->assertSee('Rp120,50');
+        foreach ($sources as $source) {
+            $id = DB::table('goods_issue_items')->where('source_receipt_item_id', $source->receipt_item_id)->value('goods_issue_id');
+            $this->get(route('goods-receipts.delivery-notes', $source->receipt_id))->assertRedirect(route('delivery-notes.print', $id));
+            $this->get(route('delivery-notes.print', $id))->assertOk()->assertSee('PIC Customer')
+                ->assertSee('TOTAL DISERAHKAN')->assertDontSee('Rp120,50');
+        }
+        DB::table('goods_issues')->where('goods_issue_id', $id)->update(['status' => 'Reversed']);
+        $this->get(route('delivery-notes.print', $id))->assertNotFound();
+        $this->get(route('goods-receipts.delivery-notes', $sources->last()->receipt_id))->assertOk()->assertSee('Belum ada Delivery Note');
     }
 }

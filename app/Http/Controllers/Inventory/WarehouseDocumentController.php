@@ -44,12 +44,12 @@ class WarehouseDocumentController extends Controller
         return view('warehouse.receipts', compact('receipts'));
     }
 
-    public function showReceipt(int $id): View
+    public function showReceipt(Request $request, int $id): View
     {
         $receipt = GoodsReceipt::whereKey($id)->whereNull('deleted_at')
             ->with(['items.product', 'items.stockMovements.serial', 'warehouse'])->firstOrFail();
 
-        return view('warehouse.receipt', compact('receipt'));
+        return view($request->routeIs('goods-receipts.print') ? 'print.receipts.show' : 'warehouse.receipt', compact('receipt'));
     }
 
     public function receiptForm(Request $request): View
@@ -128,20 +128,39 @@ class WarehouseDocumentController extends Controller
         return view('warehouse.deliveries', compact('notes'));
     }
 
-    public function delivery(int $id): View
+    public function receiptDeliveries(Request $request, int $id): View|RedirectResponse
+    {
+        $receipt = GoodsReceipt::whereNull('deleted_at')->findOrFail($id);
+        $notes = DB::table('goods_issues as g')
+            ->join('goods_issue_items as i', 'i.goods_issue_id', '=', 'g.goods_issue_id')
+            ->join('goods_receipt_items as r', 'r.receipt_item_id', '=', 'i.source_receipt_item_id')
+            ->where('r.receipt_id', $id)->where('g.status', 'Posted')->whereNull('g.deleted_at')
+            ->when($request->integer('item'), fn ($query, $item) => $query->where('r.receipt_item_id', $item))
+            ->distinct()->orderBy('g.goods_issue_id')->get(['g.goods_issue_id', 'g.goods_issue_number', 'g.delivery_date']);
+        if ($notes->count() === 1) {
+            return redirect()->route('delivery-notes.print', $notes->first()->goods_issue_id);
+        }
+
+        return view('warehouse.receipt-deliveries', compact('receipt', 'notes'));
+    }
+
+    public function delivery(Request $request, int $id): View
     {
         $note = DB::table('goods_issues as g')->join('sales_orders as s', 's.sales_order_id', '=', 'g.sales_order_id')
-            ->where('g.goods_issue_id', $id)->whereNull('g.deleted_at')->first(['g.*', 's.so_number', 's.ship_to_name_snapshot', 's.ship_to_address_snapshot']);
+            ->leftJoin('users as u', 'u.user_id', '=', 'g.created_by')
+            ->where('g.goods_issue_id', $id)->whereNull('g.deleted_at')
+            ->when($request->routeIs('delivery-notes.print'), fn ($q) => $q->where('g.status', 'Posted'))
+            ->first(['g.*', 's.so_number', 's.ship_to_name_snapshot', 's.ship_to_address_snapshot', 's.contact_phone_snapshot', 's.sold_to_name_snapshot', 'u.name as issuer']);
         abort_if(! $note, 404);
         $items = DB::table('goods_issue_items as i')->join('sales_order_items as s', 's.so_item_id', '=', 'i.so_item_id')
             ->join('warehouses as w', 'w.warehouse_id', '=', 'i.warehouse_id')->where('i.goods_issue_id', $id)
             ->leftJoin('goods_receipt_items as r', 'r.receipt_item_id', '=', 'i.source_receipt_item_id')
             ->leftJoin('goods_receipts as gr', 'gr.receipt_id', '=', 'r.receipt_id')
             ->leftJoin('supplier_purchase_order_items as l', 'l.id', '=', 'r.supplier_po_item_id')
-            ->get(['i.goods_issue_item_id', 's.product_name_snapshot', 'w.warehouse_name', 'i.quantity_issued', 'i.unit', 'gr.receipt_number', 'l.supplier_po_id']);
+            ->orderBy('i.goods_issue_item_id')->get(['i.goods_issue_item_id', 's.product_code_snapshot', 's.product_name_snapshot', 'w.warehouse_name', 'i.quantity_issued', 'i.unit', 'gr.receipt_number', 'l.supplier_po_id']);
         $serials = DB::table('stock_movements as m')->join('product_serials as sn', 'sn.serial_id', '=', 'm.serial_id')
-            ->whereIn('m.goods_issue_item_id', $items->pluck('goods_issue_item_id'))->get(['m.goods_issue_item_id', 'sn.serial_number'])->groupBy('goods_issue_item_id');
+            ->whereIn('m.goods_issue_item_id', $items->pluck('goods_issue_item_id'))->orderBy('sn.serial_number')->get(['m.goods_issue_item_id', 'sn.serial_number'])->groupBy('goods_issue_item_id');
 
-        return view('warehouse.delivery', compact('note', 'items', 'serials'));
+        return view($request->routeIs('delivery-notes.print') ? 'print.delivery-notes.show' : 'warehouse.delivery', compact('note', 'items', 'serials'));
     }
 }

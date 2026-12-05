@@ -42,7 +42,7 @@
                         <td class="whitespace-nowrap px-5 py-4">
                             <button type="button" data-so-detail-url="{{ route('sales-orders.show', $order) }}" class="font-semibold text-primary-600 hover:underline">Detail</button>
                             <a class="ml-3 font-semibold text-primary-600 hover:underline"
-                               href="{{ route('sales-orders.print', ['salesOrder' => $order, 'autoprint' => 1]) }}"
+                               href="{{ route('sales-orders.print', $order) }}"
                                target="_blank" rel="noopener">Print</a>
                             {{-- [RELASI MODUL: Warehouse/Delivery Note] Tombol "Delivery Note" (role Warehouse/Super Admin,
                                  SO belum Completed/Cancelled & masih ada sisa item stok) -> rute modul Warehouse belum ada. --}}

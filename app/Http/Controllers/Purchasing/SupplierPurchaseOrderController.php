@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Inventory\Product;
 use App\Services\Audit\AuditLogService;
 use App\Support\ReportCsv;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -116,6 +117,25 @@ class SupplierPurchaseOrderController extends Controller
         $items = DB::table('supplier_purchase_order_items')->where('supplier_po_id', $id)->orderBy('id')->get();
 
         return view('purchasing.show', compact('order', 'items'));
+    }
+
+    public function print(int $id): View
+    {
+        $order = DB::table('supplier_purchase_orders as p')
+            ->leftJoin('users as u', 'u.user_id', '=', 'p.created_by')
+            ->leftJoin('sales_orders as so', 'so.sales_order_id', '=', 'p.sales_order_id')
+            ->where('p.id', $id)->firstOrFail(['p.*', 'u.name as purchaser', 'so.so_number']);
+        $items = DB::table('supplier_purchase_order_items as i')
+            ->leftJoin('sales_order_items as s', 's.so_item_id', '=', 'i.so_item_id')
+            ->where('i.supplier_po_id', $id)->orderBy('i.id')
+            ->get(['i.description', 'i.specification', 'i.unit', 'i.quantity', 'i.unit_cost as unit_price', 's.product_code_snapshot']);
+        $total = BigDecimal::zero();
+        foreach ($items as $item) {
+            $item->subtotal = BigDecimal::of($item->unit_price)->multipliedBy($item->quantity);
+            $total = $total->plus($item->subtotal);
+        }
+
+        return view('print.supplier-pos.show', compact('order', 'items', 'total'));
     }
 
     public function update(Request $request, int $id, AuditLogService $audit): RedirectResponse

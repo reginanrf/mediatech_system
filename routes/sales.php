@@ -67,6 +67,8 @@ Route::prefix('customer-pos')->name('customer-pos.')->group(function () {
         ->middleware('permission:customer_pos.create')->name('store');
     Route::get('/{customerPo}', [CustomerPurchaseOrderController::class, 'show'])->whereNumber('customerPo')
         ->middleware('permission:customer_pos.read')->name('show');
+    Route::get('/{customerPo}/print', [CustomerPurchaseOrderController::class, 'print'])->whereNumber('customerPo')
+        ->middleware('permission:customer_pos.read')->name('print');
     Route::get('/{customerPo}/attachment', [CustomerPurchaseOrderController::class, 'attachment'])
         ->middleware('permission:customer_pos.read')->name('attachment');
     Route::post('/{customerPo}/sales-order', [CustomerPurchaseOrderController::class, 'createSalesOrder'])

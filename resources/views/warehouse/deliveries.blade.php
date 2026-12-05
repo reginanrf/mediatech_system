@@ -19,7 +19,7 @@
     @canany(['inventory.export', 'delivery_notes.export'])<button name="export" value="1">Export CSV</button>@endcanany
 </form>
 <div class="overflow-x-auto rounded-xl border border-neutral-200 bg-white"><table>
-    <thead><tr><th scope="col">Delivery Note</th><th scope="col">Sales Order</th><th scope="col">Tanggal</th><th scope="col">Penerima</th><th scope="col">Tujuan</th><th scope="col">Status</th></tr></thead>
+    <thead><tr><th scope="col">Delivery Note</th><th scope="col">Sales Order</th><th scope="col">Tanggal</th><th scope="col">Penerima</th><th scope="col">Tujuan</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
     <tbody>
     @forelse ($notes as $n)
         <tr>
@@ -27,9 +27,10 @@
             <td>{{ $n->so_number }}</td>
             <td>{{ $n->delivery_date ?? substr($n->posted_at, 0, 10) }}</td><td>{{ $n->recipient ?? '—' }}</td><td>{{ $n->ship_to_name_snapshot }}</td>
             <td>{{ $n->status }}</td>
+            <td>@if($n->status === 'Posted')<a class="op-link" href="{{ route('delivery-notes.print', $n->goods_issue_id) }}" target="_blank" rel="noopener">Cetak</a>@endif</td>
         </tr>
     @empty
-        <tr><td colspan="6" class="text-neutral-500">Belum ada data.</td></tr>
+        <tr><td colspan="7" class="text-neutral-500">Belum ada data.</td></tr>
     @endforelse
     </tbody>
 </table></div>

@@ -12,6 +12,7 @@
             @endforeach
         </dl>
     </section>
+    <a class="op-link" href="{{ route('customer-pos.print', $customerPo) }}" target="_blank" rel="noopener">Cetak registrasi</a>
     <a class="op-link" href="{{ route('customer-pos.attachment', $customerPo) }}" target="_blank" rel="noopener">Buka dokumen PO asli</a>
 </div>
 @endsection

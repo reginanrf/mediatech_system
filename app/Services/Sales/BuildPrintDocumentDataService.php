@@ -3,7 +3,6 @@
 namespace App\Services\Sales;
 
 use App\Models\Sales\Invoice;
-use Illuminate\Support\Facades\DB;
 
 class BuildPrintDocumentDataService
 {
@@ -16,13 +15,8 @@ class BuildPrintDocumentDataService
 
         return [
             'invoice' => $invoice,
-            'payments' => $this->invoices->paymentsForInvoice($invoice->invoice_id),
             'paidAmount' => $paidAmount,
             'remainingAmount' => max(0, (float) $invoice->grand_total - $paidAmount),
-            'companySettings' => DB::table('company_document_settings')
-                ->where('document_type', 'invoice')
-                ->where('is_active', true)
-                ->first(),
         ];
     }
 }

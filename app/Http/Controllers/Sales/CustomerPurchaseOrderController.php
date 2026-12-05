@@ -59,6 +59,14 @@ class CustomerPurchaseOrderController extends Controller
         return view('sales.customer-pos.show', compact('customerPo'));
     }
 
+    public function print(CustomerPurchaseOrder $customerPo): View
+    {
+        $customerPo->load(['quotation', 'salesOrder', 'creator']);
+        $hasAttachment = $customerPo->attachment_path && Storage::disk(CustomerPurchaseOrderService::DISK)->exists($customerPo->attachment_path);
+
+        return view('print.customer-pos.show', compact('customerPo', 'hasAttachment'));
+    }
+
     public function create(): View
     {
         // Quotation Approved aktif yang belum punya SO (kandidat registrasi PO).

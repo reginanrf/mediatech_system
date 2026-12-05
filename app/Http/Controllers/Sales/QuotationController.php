@@ -294,6 +294,12 @@ class QuotationController extends Controller
 
         $quotation->load(['customer', 'creator', 'salesperson', 'items']);
 
-        return view('print.quotations.show', compact('quotation'));
+        $approver = $quotation->status === 'Approved'
+            ? DB::table('transaction_status_history as h')->join('users as u', 'u.user_id', '=', 'h.changed_by')
+                ->where('h.entity_name', 'QUOTATIONS')->where('h.entity_id', (string) $quotation->getKey())
+                ->where('h.new_status', 'Approved')->latest('h.status_history_id')->value('u.name')
+            : null;
+
+        return view('print.quotations.show', compact('quotation', 'approver'));
     }
 }

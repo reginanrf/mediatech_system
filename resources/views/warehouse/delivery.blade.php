@@ -29,6 +29,6 @@
     @endforelse
     </tbody>
 </table></div>
-<button class="print:hidden" onclick="window.print()">Cetak surat jalan</button>
+@if($note->status === 'Posted')<a class="op-link" href="{{ route('delivery-notes.print', $note->goods_issue_id) }}" target="_blank" rel="noopener">Cetak surat jalan</a>@endif
 </div>
 @endsection

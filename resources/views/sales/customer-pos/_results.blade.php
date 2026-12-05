@@ -33,12 +33,11 @@
                             @endif
                         </td>
                         <td class="whitespace-nowrap px-5 py-4">
+                            <a class="op-link" href="{{ route('customer-pos.print', $po) }}" target="_blank" rel="noopener">Cetak registrasi</a>
                             @if(!$po->salesOrder && $po->quotation && $po->quotation->status === 'Approved' && !$po->quotation->trashed())
                                 @can('sales_orders.create')
                                     <a href="{{ route('customer-pos.sales-order.create', $po) }}" class="font-semibold text-primary-600 hover:underline">Buat SO</a>
                                 @endcan
-                            @else
-                                <span class="text-neutral-400">—</span>
                             @endif
                         </td>
                     </tr>

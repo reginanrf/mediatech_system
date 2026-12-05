@@ -4,7 +4,8 @@
 @section('content')
 <div class="operations-page space-y-5">
     <a href="{{ route('goods-receipts.index') }}" class="text-primary-700">← Penerimaan barang</a>
-    <button class="print:hidden" type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+    <a class="op-link" href="{{ route('goods-receipts.print', $receipt) }}" target="_blank" rel="noopener">Cetak penerimaan</a>
+    @can('view-delivery-notes')<a class="op-link" href="{{ route('goods-receipts.delivery-notes', $receipt) }}" target="_blank" rel="noopener">Cetak surat jalan terkait</a>@endcan
     <h1 class="ui-page-title">{{ $receipt->receipt_number }}</h1>
     <section class="op-panel">{{ $receipt->receipt_date->format('d M Y') }} · {{ $receipt->warehouse?->warehouse_name }} · {{ $receipt->status->value }}
         <p>{{ $receipt->notes }}</p>

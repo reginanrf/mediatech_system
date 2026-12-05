@@ -22,7 +22,7 @@
     @can('inventory.export')<button name="export" value="1">Export CSV</button>@endcan
 </form>
 <div class="overflow-x-auto rounded-xl border border-neutral-200 bg-white"><table>
-    <thead><tr><th scope="col">No. penerimaan</th><th scope="col">Supplier PO</th><th scope="col">Supplier</th><th scope="col">Gudang</th><th scope="col">Tanggal</th><th scope="col">Barang</th><th scope="col">Jumlah</th><th scope="col">Status</th></tr></thead>
+    <thead><tr><th scope="col">No. penerimaan</th><th scope="col">Supplier PO</th><th scope="col">Supplier</th><th scope="col">Gudang</th><th scope="col">Tanggal</th><th scope="col">Barang</th><th scope="col">Jumlah</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
     <tbody>
     @forelse ($receipts as $r)
         <tr>
@@ -38,9 +38,12 @@
                     @can('inventory.post')<a href="{{ route('goods-receipts.serials.edit', ['id' => $r->receipt_id, 'item' => $r->receipt_item_id]) }}">Daftarkan serial</a>@endcan
                 @endif
             </td>
+            <td><a class="op-link" href="{{ route('goods-receipts.print', $r->receipt_id) }}" target="_blank" rel="noopener">Cetak penerimaan</a>
+                @can('view-delivery-notes')<a class="op-link" href="{{ route('goods-receipts.delivery-notes', ['id' => $r->receipt_id, 'item' => $r->receipt_item_id]) }}" target="_blank" rel="noopener">Surat jalan terkait</a>@endcan
+            </td>
         </tr>
     @empty
-        <tr><td colspan="8" class="text-neutral-500">Belum ada data.</td></tr>
+        <tr><td colspan="9" class="text-neutral-500">Belum ada data.</td></tr>
     @endforelse
     </tbody>
 </table></div>

@@ -126,7 +126,7 @@ test('serialized dispatch is ready by default and retains valid manual choices o
 });
 
 test('receipt document and serial fields remain optional and retain a hidden retry key', () => {
-    const page = readFileSync(new URL('../../resources/views/inventory/index.blade.php', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../../resources/views/inventory/form.blade.php', import.meta.url), 'utf8');
     assert.doesNotMatch(page.match(/<x-ui.input id="receipt-reference"[^>]*>/)[0], /\brequired\b/);
     assert.match(script, /find\('receipt-serial'\)\.required = false/);
     assert.doesNotMatch(script, /Nomor dokumen wajib diisi|Nomor serial \*/);

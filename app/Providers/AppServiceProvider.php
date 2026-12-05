@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Policies\InvoicePolicy;
 use App\Policies\PaymentPolicy;
 use App\Services\Cms\CmsContentService;
+use App\View\Composers\PrintDocumentComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -28,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        View::composer(array_keys(PrintDocumentComposer::TYPES), PrintDocumentComposer::class);
+
         Gate::define('view-delivery-notes', fn (User $user) => $user->can('inventory.read') || $user->can('delivery_notes.read'));
         Gate::define('manage-tax-settings', fn (User $user) => $user->roles()->where('roles.is_active', true)
             ->whereIn('role_name', ['Manager', 'Director', 'Finance Manager/Director'])->exists());

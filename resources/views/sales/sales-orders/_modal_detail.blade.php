@@ -143,7 +143,7 @@
     </div>
 
     <div class="flex flex-wrap justify-end gap-2 border-t p-5">
-        <a target="_blank" rel="noopener" href="{{ route('sales-orders.print', ['salesOrder' => $order, 'autoprint' => 1]) }}" class="rounded-lg border px-4 py-2 text-sm font-semibold">Print</a>
+        <a target="_blank" rel="noopener" href="{{ route('sales-orders.print', $order) }}" class="rounded-lg border px-4 py-2 text-sm font-semibold">Print</a>
         {{-- [RELASI MODUL: Warehouse/Delivery Note] tombol "Buat Delivery Note" (Warehouse/Super Admin) belum tersedia. --}}
         @if($canCancel)
             <button type="button" data-so-cancel-url="{{ route('sales-orders.cancel', $order) }}" data-so-number="{{ $order->so_number }}"

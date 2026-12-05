@@ -27,7 +27,7 @@
     @endforelse
     </tbody>
 </table></div>
-<div class="flex gap-3 print:hidden"><button onclick="window.print()">Cetak / PDF</button>
+<div class="flex gap-3 print:hidden"><a class="op-link" href="{{ route('supplier-pos.print', $order->id) }}" target="_blank" rel="noopener">Cetak / PDF</a>
 @can('supplier_pos.update')
 @if($order->status === 'Draft')<a class="op-link" href="{{ route('supplier-pos.edit', $order->id) }}">Edit draft</a>@endif
 <form method="post" action="{{ route('supplier-pos.update', $order->id) }}">@csrf @method('PATCH')

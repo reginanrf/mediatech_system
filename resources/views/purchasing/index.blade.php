@@ -29,7 +29,7 @@
             <td>{{ $po->supplier_name }}</td>
             <td>{{ $po->so_number ?? '—' }}</td>
             <td>{{ $po->order_date ?? substr($po->created_at, 0, 10) }}</td><td>{{ $po->requested_delivery_date ?? '—' }}</td><td>Rp {{ number_format($po->total, 0, ',', '.') }}</td><td>{{ $po->status }}</td>
-            <td><a href="{{ route('supplier-pos.show', $po->id) }}">Detail</a></td>
+            <td><a href="{{ route('supplier-pos.show', $po->id) }}">Detail</a> <a class="op-link" href="{{ route('supplier-pos.print', $po->id) }}" target="_blank" rel="noopener">Cetak</a></td>
         </tr>
     @empty
         <tr><td colspan="8" class="text-neutral-500">Belum ada data.</td></tr>

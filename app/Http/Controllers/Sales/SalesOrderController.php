@@ -111,7 +111,7 @@ class SalesOrderController extends Controller
 
     public function print(SalesOrder $salesOrder): View
     {
-        $salesOrder->load(['items', 'salesperson', 'creator']);
+        $salesOrder->load(['items', 'quotation', 'customerPurchaseOrder']);
 
         // Hanya memakai kolom snapshot pada SO (Pedoman §7), bukan master Customer/Product.
         return view('print.sales-orders.show', ['order' => $salesOrder]);

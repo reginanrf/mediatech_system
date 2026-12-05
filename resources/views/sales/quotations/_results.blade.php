@@ -43,7 +43,7 @@
                                 <a href="{{ route('quotations.edit', $q) }}" class="ml-3 font-semibold text-primary-600 hover:underline">Edit</a>
                             @endif
                             <a class="ml-3 font-semibold text-primary-600 hover:underline"
-                               href="{{ route('quotations.print', ['quotation' => $q, 'autoprint' => 1]) }}"
+                               href="{{ route('quotations.print', $q) }}"
                                target="_blank" rel="noopener">Print</a>
                         </td>
                     </tr>
