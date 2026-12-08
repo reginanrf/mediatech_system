@@ -27,8 +27,6 @@
 .cms-msg .acts form{margin:0}
 .cms-msg .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#fefce8;color:#a65f00;font-size:11px;font-weight:600;margin-left:8px}
 .cms-msg .empty{padding:48px 20px;text-align:center;color:#737373;background:#fff;border:1px dashed #d4d4d4;border-radius:12px}
-.cms-msg .flash{margin-bottom:16px;padding:12px 14px;border-radius:8px;font-size:13px}
-.cms-msg .ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
 </style>
 @endpush
 
@@ -41,8 +39,6 @@
         </div>
         <a href="{{ route('cms.pages.index') }}" class="btn">← Kembali ke CMS</a>
     </div>
-
-    @if(session('success'))<div class="flash ok" role="status">{{ session('success') }}</div>@endif
 
     <div class="tabs">
         <a href="{{ route('cms.messages.index') }}" class="btn {{ $filter === 'all' ? 'on' : '' }}">Semua</a>

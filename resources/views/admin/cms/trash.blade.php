@@ -145,17 +145,6 @@
         <a href="{{ Route::has('cms.pages.index') ? route('cms.pages.index') : url('/cms') }}" class="btn">← Kembali ke CMS</a>
     </div>
 
-    @if(session('success'))
-        <div role="status" style="margin:0 0 16px;padding:12px 14px;border:1px solid #bbf7d0;border-radius:8px;background:#f0fdf4;color:#166534;font-size:13px">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div role="alert" style="margin:0 0 16px;padding:12px 14px;border:1px solid #fecaca;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:13px">
-            {{ session('error') }}
-        </div>
-    @endif
-
     <div class="stats">
         <div class="stat"><div class="stat-label">Total item di sampah</div><div class="stat-value">{{ $trashCount }}</div><div class="stat-note">Seluruh jenis data yang terdeteksi</div></div>
         <div class="stat"><div class="stat-label">Halaman & konten</div><div class="stat-value">{{ $trashRows->whereIn('type', ['Halaman','Item konten','Field halaman'])->count() }}</div><div class="stat-note">Data konten website</div></div>
