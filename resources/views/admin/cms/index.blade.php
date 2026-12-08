@@ -462,6 +462,56 @@
 .cms-modal-body { min-height:0; overflow-y:auto; padding:22px; }
 .cms-modal-foot { display:flex; justify-content:flex-end; gap:10px; padding:16px 22px; border-top:1px solid var(--neutral-200); background:#fff; }
 .cms-modal-body .field-grid { gap:16px; }
+
+.cms-rating {
+    display: flex;
+    gap: 4px;
+}
+
+.cms-rating .cms-rating-choice {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    min-height: 44px;
+    margin: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.cms-rating .cms-rating-choice:has(input:disabled) {
+    cursor: default;
+}
+
+.field .cms-rating input[type="radio"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+    overflow: hidden;
+}
+
+.cms-rating-star {
+    color: #ffd900;
+    font-size: 28px;
+    line-height: 1;
+}
+
+.cms-rating-choice:has(input:checked) ~ .cms-rating-choice .cms-rating-star {
+    color: #cbd5e1;
+}
+
+.cms-rating:not(:has(input:checked)) .cms-rating-star {
+    color: #cbd5e1;
+}
+
+.cms-rating-input:focus-visible + .cms-rating-star {
+    outline: 2px solid var(--primary-500, #0d21a1);
+    outline-offset: 4px;
+    border-radius: 3px;
+}
+
 @media(max-width:720px) { .cms-modal-head,.cms-modal-body,.cms-modal-foot,.cms-modal-feedback { padding-left:16px; padding-right:16px; } .cms-modal-feedback:empty { padding:0; } }
 @media(max-width:720px) {
     .lblock[data-list-block="services"] .litem { grid-template-columns:1fr; gap:12px; }
@@ -469,6 +519,7 @@
     .lblock[data-list-block="services"] .lctl { flex-direction:row; }}
 @media(max-width:1050px) { .cms-dd { max-width:100%; } }
 @media(max-width:720px) { .field-grid { grid-template-columns:1fr; } .litem { flex-wrap:wrap; } .lthumb { width:100%; flex-basis:100%; } .lctl { flex-direction:row; } .panel-head,.panel-body,.panel-foot { padding-left:16px; padding-right:16px; } .toast { left:16px; right:16px; max-width:none; } }
+
 </style>
 @endpush
 
@@ -795,13 +846,7 @@
             {k:'items',t:'list',l:'Testimoni pelanggan',add:'Tambah testimoni',item:[
                 {k:'name',l:'Nama',max:60,ph:'Budi Santoso'},
                 {k:'role',l:'Jabatan & instansi',max:80,ph:'Manajer Fasilitas, RS Contoh Sehat'},
-                {k:'rating',t:'select',l:'Rating pelanggan',opts:[
-                    {v:'1',l:'★☆☆☆☆ - 1 Bintang'},
-                    {v:'2',l:'★★☆☆☆ - 2 Bintang'},
-                    {v:'3',l:'★★★☆☆ - 3 Bintang'},
-                    {v:'4',l:'★★★★☆ - 4 Bintang'},
-                    {v:'5',l:'★★★★★ - 5 Bintang'}
-                ],def:'5',full:1},
+                {k:'rating', t:'rating', l:'Rating pelanggan', def:'', req:1, full:1},
                 {k:'quote',t:'textarea',l:'Kutipan',rows:2,max:220,ph:'Instalasi selesai tepat waktu dan timnya responsif saat ada kendala.'}
             ]}
         ],
@@ -972,6 +1017,34 @@
         if (field.t === 'section') return `<div class="field-section"><b>${esc(field.l)}</b>${field.d?`<span>${esc(field.d)}</span>`:''}</div>`;
         if (field.t === 'image') return mediaField(field,path,value,!!field.compact);
         if (field.t === 'select') return selectField(field,path,value);
+        if (field.t === 'rating') {
+            const saved = Number(value);
+            const rating = Number.isInteger(saved) && saved >= 1 && saved <= 5
+                ? saved
+                : (path.startsWith('__modal.') ? 0 : 5);
+
+            const stars = [1, 2, 3, 4, 5].map(star => `
+                <label class="cms-rating-choice">
+                    <input
+                        type="radio"
+                        class="cms-rating-input"
+                        name="cms-rating-${esc(path)}"
+                        data-cms-path="${esc(path)}"
+                        value="${star}"
+                        aria-label="${star} dari 5 bintang"
+                        ${star === rating ? 'checked' : ''}
+                    >
+                    <span class="cms-rating-star" aria-hidden="true">★</span>
+                </label>
+            `).join('');
+
+            return `<div class="field full">
+                <span class="field-label">${esc(field.l)}</span>
+                <div class="cms-rating" role="radiogroup" aria-label="${esc(field.l)}">
+                    ${stars}
+                </div>
+            </div>`;
+        }
         const max = field.max ? ` maxlength="${field.max}"` : '';
         const ph = field.ph ? ` placeholder="${esc(field.ph)}"` : '';
         if (field.t === 'textarea') return `<div class="field full">${labelHtml(field)}<textarea rows="${field.rows || 3}"${max}${ph} data-cms-path="${esc(path)}">${esc(value)}</textarea>${hintHtml(field)}</div>`;
