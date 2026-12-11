@@ -170,7 +170,9 @@ document.addEventListener('change', (event) => {
         const unitName = option?.dataset.unit ?? '';
         unit.querySelector('span').textContent = unitName;
         unit.hidden = !unitName;
-        row.querySelector('[data-item-price]').value = option?.dataset.price ?? '';
+        const priceInput = row.querySelector('[data-item-price]');
+        priceInput.value = option?.dataset.price ?? '';
+        priceInput.dispatchEvent(new Event('input', { bubbles: true }));
     }
     clearSearch(row);
 });

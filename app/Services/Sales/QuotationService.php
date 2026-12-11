@@ -207,9 +207,9 @@ class QuotationService
                 ]);
             }
 
-            if ((int) $q->created_by === (int) $actor->user_id) {
+            if ((int) $q->created_by === (int) $actor->user_id && ! $actor->isSuperAdmin()) {
                 throw ValidationException::withMessages([
-                    'quotation' => 'Pembuat quotation tidak dapat menyetujui atau menolak quotation sendiri.',
+                    'quotation' => 'Pembuat quotation tidak dapat menyetujui atau menolak quotation sendiri. Minta Manager atau Super Admin lain.',
                 ]);
             }
 

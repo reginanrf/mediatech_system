@@ -18,7 +18,7 @@
         </div>
         @can('payments.create')
             <a href="{{ route('payments.create') }}"
-                class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0d21a1] px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-[#091772]">
+                class="ui-create-action inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0d21a1] px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-[#091772]">
                 <svg class="h-4 w-4 fill-none stroke-current" aria-hidden="true"><use href="#i-plus"></use></svg>
                 Catat pembayaran
             </a>
@@ -150,6 +150,11 @@
                                                 data-reference="{{ $payment->reference_number }}"
                                                 data-recorded-by="{{ $payment->recordedBy?->name ?? '—' }}"
                                                 data-validate-url="{{ route('payments.validate', $payment) }}">{{ $authorizationLabel }}</button>
+                                            <button type="button"
+                                                class="text-[11px] font-bold text-error-500 hover:underline"
+                                                data-open-payment-reject
+                                                data-payment-number="{{ $payment->payment_number }}"
+                                                data-reject-url="{{ route('payments.reject', $payment) }}">Tolak</button>
                                         @endcan
                                     @endif
                                 </div>
@@ -228,6 +233,23 @@
             </form>
         </section>
     </div>
+
+    <div id="payment-reject-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-[#111827]/50 p-4" aria-hidden="true">
+        <div class="absolute inset-0" data-close-payment-reject></div>
+        <section class="relative z-[1] w-full max-w-md rounded-xl border border-neutral-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="payment-reject-title">
+            <form id="payment-reject-form" method="POST" action="" class="p-5">
+                @csrf
+                <h2 id="payment-reject-title" class="font-heading text-[16px] font-semibold text-neutral-900">Tolak pembayaran <span id="payment-reject-number"></span></h2>
+                <p class="mt-1 text-[11px] leading-relaxed text-neutral-500">Pembayaran yang ditolak tidak mengurangi sisa tagihan dan tidak membuat Cash In. Alasan wajib diisi.</p>
+                <label for="payment-reject-reason" class="mt-4 block text-[11px] font-bold text-neutral-700">Alasan penolakan</label>
+                <textarea id="payment-reject-reason" name="reason" required maxlength="1000" rows="3" class="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2 text-[12px] outline-none focus:border-primary-300 focus:ring-2 focus:ring-primary-50" placeholder="Jelaskan mengapa pembayaran ini ditolak"></textarea>
+                <div class="mt-4 flex justify-end gap-2">
+                    <button type="button" data-close-payment-reject class="rounded-lg border border-neutral-200 px-4 py-2 text-[11px] font-semibold text-neutral-600">Batal</button>
+                    <button type="submit" class="rounded-lg bg-error-500 px-4 py-2 text-[11px] font-bold text-white">Tolak pembayaran</button>
+                </div>
+            </form>
+        </section>
+    </div>
 @endsection
 
 @push('scripts')
@@ -290,6 +312,23 @@
             document.addEventListener('keydown', (event) => {
                 if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeModal();
             });
+
+            const rejectModal = document.getElementById('payment-reject-modal');
+            const rejectForm = document.getElementById('payment-reject-form');
+            const closeReject = () => {
+                rejectModal?.classList.add('hidden');
+                rejectModal?.classList.remove('flex');
+                rejectModal?.setAttribute('aria-hidden', 'true');
+            };
+            document.querySelectorAll('[data-open-payment-reject]').forEach((button) => button.addEventListener('click', () => {
+                document.getElementById('payment-reject-number').textContent = button.dataset.paymentNumber || '';
+                rejectForm.action = button.dataset.rejectUrl || '';
+                document.getElementById('payment-reject-reason').value = '';
+                rejectModal?.classList.remove('hidden');
+                rejectModal?.classList.add('flex');
+                rejectModal?.setAttribute('aria-hidden', 'false');
+            }));
+            rejectModal?.querySelectorAll('[data-close-payment-reject]').forEach((button) => button.addEventListener('click', closeReject));
         })();
     </script>
 @endpush

@@ -2,11 +2,14 @@
     $moduleLabels = [
         'dashboard' => 'Dashboard',
         'quotations' => 'Quotation',
+        'customer_pos' => 'Customer PO',
         'sales_orders' => 'Sales Order',
         'invoices' => 'Invoice',
         'payments' => 'Payment',
         'cash_flow' => 'Cash Flow',
         'petty_cash' => 'Petty Cash',
+        'supplier_pos' => 'Supplier PO',
+        'delivery_notes' => 'Delivery Note',
         'inventory' => 'Inventory',
         'master_data' => 'Master Data',
         'users' => 'User Management',
@@ -32,6 +35,12 @@
         'approve' => 'Setujui/validasi',
         'export' => 'Ekspor',
         'assign_roles' => 'Menetapkan role pengguna',
+        'customers' => 'Bagian Customers',
+        'suppliers' => 'Bagian Suppliers',
+        'products' => 'Bagian Products',
+        'categories' => 'Bagian Kategori',
+        'warehouses' => 'Bagian Warehouses',
+        'bank_accounts' => 'Bagian Rekening',
     ];
 @endphp
 
@@ -94,6 +103,9 @@
                                 {{ $moduleLabels[$module] ?? ucwords(str_replace('_', ' ', $module)) }}</h3><span
                                 class="text-[9px] text-[#a1a1a1]">{{ $permissions->count() }} operasi tersedia</span>
                         </div>
+                        @if ($module === 'master_data')
+                            <p class="border-b border-[#eceef3] px-3 py-2 text-[10px] leading-relaxed text-[#737373]">Bagian di bawah ini berdiri sendiri. Sales memegang customer dan katalog, Purchasing memegang supplier, Warehouse memegang produk dan gudang, Finance memegang rekening. Izin lihat, tambah, dan ubah hanya berlaku pada bagian yang dicentang.</p>
+                        @endif
                         <div class="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2">
                             @foreach ($permissions as $permission)
                                 <label

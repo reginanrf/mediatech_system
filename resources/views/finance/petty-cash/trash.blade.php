@@ -58,7 +58,8 @@
                             </td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] text-neutral-600 max-w-[180px] truncate">{{ $tx->category }}</td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] text-neutral-600 max-w-[200px] truncate" title="{{ $tx->description }}">{{ $tx->description }}</td>
-                            <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] font-sans {{ $tx->amount > 0 ? 'text-success-500' : 'text-neutral-700' }}">{{ $tx->amount > 0 ? '+' : '−' }} {{ number_format(abs((float) $tx->amount), 2, ',', '.') }}</td>
+                            @php $trashType = $tx->transaction_type?->value ?? (string) $tx->transaction_type; $outflow = \App\Support\MoneyDisplay::isOutflow($trashType); @endphp
+                            <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] font-sans {{ $outflow ? 'text-error-500' : 'text-success-500' }}">{{ \App\Support\MoneyDisplay::signed($tx->amount, $outflow) }}</td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] text-neutral-600">{{ $tx->recordedBy?->name ?? '' }}</td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px]">
                                 @php

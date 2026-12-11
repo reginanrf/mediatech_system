@@ -75,6 +75,28 @@ class CancelSalesOrderService
             && now()->lessThanOrEqualTo($order->created_at->copy()->addMinutes($minutes));
     }
 
+    /** Penjelasan saat tombol Batalkan tidak dapat dijalankan, atau null bila aksi tersedia. */
+    public function unavailableReason(SalesOrder $order, User $actor): ?string
+    {
+        if ($this->canShowCancel($order, $actor)) {
+            return null;
+        }
+
+        if ($blocked = $this->blockedReason($order)) {
+            return $blocked;
+        }
+
+        if (! $actor->can('sales_orders.cancel') && ! $actor->can('sales_orders.cancel_override')) {
+            return 'Pembatalan Sales Order dilakukan oleh Sales dalam 30 menit setelah dibuat, atau oleh Super Admin setelah batas itu.';
+        }
+
+        if (! $this->isWithinGracePeriod($order)) {
+            return 'Batas 30 menit sudah lewat. Pembatalan setelah itu hanya dapat dilakukan oleh Super Admin.';
+        }
+
+        return 'Sales Order ini tidak dapat dibatalkan.';
+    }
+
     /** Dipakai view untuk menentukan tombol "Batalkan" (UI saja; backend tetap memeriksa ulang). */
     public function canShowCancel(SalesOrder $order, User $actor): bool
     {

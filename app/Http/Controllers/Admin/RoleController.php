@@ -89,11 +89,12 @@ class RoleController extends Controller
         }
 
         $moduleOrder = [
-            'dashboard', 'quotations', 'sales_orders', 'invoices', 'payments',
-            'cash_flow', 'petty_cash', 'inventory', 'master_data', 'users',
+            'dashboard', 'quotations', 'customer_pos', 'sales_orders', 'invoices', 'payments',
+            'cash_flow', 'petty_cash', 'supplier_pos', 'delivery_notes', 'inventory', 'master_data', 'users',
             'cms', 'audit', 'profit', 'commissions', 'role_management',
         ];
         $operationOrder = [
+            'customers', 'suppliers', 'products', 'categories', 'warehouses', 'bank_accounts',
             'read', 'read_all', 'create', 'update', 'delete', 'soft_delete', 'restore',
             'permanent_delete', 'cancel', 'cancel_override', 'post', 'reverse', 'approve',
             'export', 'assign_roles',
@@ -107,14 +108,25 @@ class RoleController extends Controller
                 continue;
             }
 
-            $orderedGroups->put(
-                $moduleCode,
-                $groups->get($moduleCode)->sortBy(
-                    fn (Permission $permission) => array_search($permission->operation_code, $operationOrder, true) ?: 0
-                )->values()
-            );
+            $orderedGroups->put($moduleCode, $this->orderedPermissions($groups->get($moduleCode), $operationOrder));
+        }
+
+        foreach ($groups as $moduleCode => $permissions) {
+            if ($orderedGroups->has($moduleCode)) {
+                continue;
+            }
+            $orderedGroups->put($moduleCode, $this->orderedPermissions($permissions, $operationOrder));
         }
 
         return $orderedGroups;
+    }
+
+    private function orderedPermissions($permissions, array $operationOrder)
+    {
+        return $permissions->sortBy(function (Permission $permission) use ($operationOrder) {
+            $index = array_search($permission->operation_code, $operationOrder, true);
+
+            return $index === false ? 1000 : $index;
+        })->values();
     }
 }

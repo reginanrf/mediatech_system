@@ -12,7 +12,7 @@
         </div>
         <div class="flex gap-2">
             <a href="{{ route('quotations.trash') }}" class="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">Sampah</a>
-            <a href="{{ route('quotations.create') }}" class="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800">+ Buat Quotation</a>
+            <a href="{{ route('quotations.create') }}" class="ui-create-action inline-flex items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800"><svg class="h-4 w-4 fill-none stroke-current" aria-hidden="true"><use href="#i-plus"></use></svg><span>Buat Quotation</span></a>
         </div>
     </div>
 
@@ -48,15 +48,15 @@
                         <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="rounded-lg bg-neutral-800 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700">Filter</button>
+                <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-[#0d21a1] px-4 py-2 text-sm font-semibold text-white hover:bg-[#091772] sm:w-auto">Filter</button>
             </form>
 
             <div class="flex flex-wrap items-center gap-2 xl:justify-end">
                 <a id="quotation-export-csv" href="{{ route('quotations.export.csv', request()->only('search', 'status')) }}"
-                   class="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">Ekspor Excel/CSV</a>
+                   class="inline-flex w-full items-center justify-center rounded-lg border border-neutral-200 bg-white px-4 py-2 text-center text-sm font-semibold text-neutral-700 hover:bg-neutral-50 sm:w-auto">Ekspor Excel/CSV</a>
                 <a id="quotation-export-pdf" href="{{ route('quotations.export.pdf', request()->only('search', 'status')) }}"
                    target="_blank" rel="noopener"
-                   class="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">Cetak / Simpan PDF</a>
+                   class="inline-flex w-full items-center justify-center rounded-lg border border-neutral-200 bg-white px-4 py-2 text-center text-sm font-semibold text-neutral-700 hover:bg-neutral-50 sm:w-auto">Cetak / Simpan PDF</a>
             </div>
         </div>
 

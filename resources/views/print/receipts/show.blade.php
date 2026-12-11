@@ -13,7 +13,9 @@
         <thead><tr><th>Produk</th><th class="num">Qty diterima</th><th class="num">Harga beli / unit</th><th>Nomor serial</th></tr></thead>
         <tbody>
             @foreach($receipt->items as $item)
-                @php($chunks = $item->stockMovements->pluck('serial.serial_number')->filter()->chunk(12))
+                @php
+                    $chunks = $item->stockMovements->pluck('serial.serial_number')->filter()->chunk(12);
+                @endphp
                 @foreach($chunks->isEmpty() ? [collect()] : $chunks as $chunk)
                     <tr><td>{{ $item->product?->product_name }}@unless($loop->first)<div class="spec">Serial lanjutan</div>@endunless</td>
                         <td class="num">{{ $loop->first ? $item->quantity_received.' '.$item->unit : '—' }}</td>

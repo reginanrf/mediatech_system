@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
 use App\Models\Finance\CashTransaction;
 use App\Services\Finance\CashFlowQueryService;
+use App\Support\MoneyDisplay;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -38,7 +39,7 @@ class CashFlowController extends Controller
 
     public function show(CashTransaction $cashTransaction): View
     {
-        $cashTransaction->load(['bankAccount', 'recordedBy']);
+        $cashTransaction->load(['bankAccount', 'recordedBy', 'payment', 'pettyCash']);
 
         return view('finance.cash-flow.detail', [
             'tx' => $cashTransaction,
@@ -80,32 +81,29 @@ class CashFlowController extends Controller
 
             $query->chunkById(500, function ($rows) use ($output) {
                 foreach ($rows as $row) {
-                    $amount = (float) $row->amount;
-                    $prefix = $amount > 0 ? '+' : 'âˆ’';
-                    $formattedAmount = $prefix.' '.number_format(abs($amount), 2, ',', '.');
-
-                    $ref = '';
-                    if ($row->source_type === 'PAYMENT' && $row->payment_id) {
-                        $ref = 'PAY-'.$row->payment_id;
-                    } elseif ($row->source_type === 'PETTY_CASH' && $row->petty_cash_id) {
-                        $ref = 'PC-'.$row->petty_cash_id;
-                    }
+                    $type = $row->transaction_type?->value ?? (string) $row->transaction_type;
+                    $source = $row->source_type?->value ?? (string) $row->source_type;
+                    $ref = match ($source) {
+                        'PAYMENT' => $row->payment?->payment_number ?: ($row->payment_id ? 'PAY-'.$row->payment_id : ''),
+                        'PETTY_CASH' => $row->pettyCash?->transaction_number ?: ($row->petty_cash_id ? 'PC-'.$row->petty_cash_id : ''),
+                        default => '',
+                    };
 
                     fputcsv($output, [
                         $row->transaction_number,
                         $row->transaction_date?->format('d M Y') ?? '',
-                        $row->transaction_type?->value ?? $row->transaction_type ?? '',
-                        $row->source_type?->value ?? $row->source_type ?? '',
+                        $type,
+                        $source,
                         $row->category,
                         $row->description,
                         $ref,
-                        $formattedAmount,
+                        MoneyDisplay::signed($row->amount, MoneyDisplay::isOutflow($type)),
                         $row->status?->value ?? $row->status ?? '',
                         $row->recordedBy?->name ?? '',
                         $row->bankAccount?->account_code ?? '',
                     ]);
                 }
-            });
+            }, 'cash_transaction_id', 'cash_transaction_id');
 
             fclose($output);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);

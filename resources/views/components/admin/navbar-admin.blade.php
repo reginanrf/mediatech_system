@@ -46,27 +46,5 @@
             </section>
         </details>
 
-        <details class="group relative">
-            <summary
-                class="flex cursor-pointer list-none items-center gap-2 rounded-lg p-1 transition hover:bg-[#f5f6fb] [&::-webkit-details-marker]:hidden">
-                <span class="hidden min-w-[150px] items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold lg:flex">{{ auth()->user()->roles->pluck('role_name')->join(', ') }}
-                    <svg class="size-3 fill-none stroke-current"><use href="#i-chev"/></svg>
-                </span>
-                <span
-                    class="grid h-[34px] w-[34px] place-items-center rounded-full bg-[#e7e9f6] text-[12px] font-extrabold text-[#0d21a1]">{{ strtoupper(collect(explode(' ', trim(auth()->user()->name ?? 'User')))->filter()->take(2)->map(fn($part) => mb_substr($part, 0, 1))->implode('')) }}</span>
-            </summary>
-            <div
-                class="absolute right-0 top-[calc(100%+10px)] z-50 w-52 overflow-hidden rounded-xl border border-[#e8eaf0] bg-white py-1 shadow-[0_12px_30px_rgba(20,27,55,0.12)]">
-                <div class="border-b border-[#f0f1f5] px-4 py-3">
-                    <p class="truncate text-[12px] font-bold text-[#262626]">{{ auth()->user()->name }}</p>
-                    <p class="mt-1 truncate text-[10px] text-[#737373]">{{ auth()->user()->email }}</p>
-                </div>
-                <form action="{{ route('logout') }}" method="POST" class="border-t border-[#f0f1f5]"
-                    onsubmit="return window.confirm('Apakah kamu yakin ingin keluar dari aplikasi?')">@csrf<button
-                        type="submit"
-                        class="w-full px-4 py-2.5 text-left text-[12px] font-semibold text-[#b54740] hover:bg-[#fff0ef]">Keluar</button>
-                </form>
-            </div>
-        </details>
     </div>
 </header>

@@ -7,6 +7,7 @@ use App\Enums\CashTransactionStatus;
 use App\Enums\CashTransactionType;
 use App\Enums\PaymentStatus;
 use App\Models\Finance\CashTransaction;
+use App\Services\Sales\ResolveInvoiceStatus;
 use App\Models\Finance\Payment;
 use App\Models\Finance\PaymentAllocation;
 use App\Models\Sales\Invoice;
@@ -92,9 +93,11 @@ class ValidatePaymentService
             foreach ($invoiceRecords as $record) {
                 /** @var Invoice $invoice */
                 $invoice = $record['invoice'];
-                $newStatus = $record['new_paid_total'] >= (float) $invoice->grand_total
-                    ? 'Paid'
-                    : 'Partially Paid';
+                $newStatus = ResolveInvoiceStatus::determine(
+                    (float) $invoice->grand_total,
+                    (float) $record['new_paid_total'],
+                    $invoice->due_date
+                )->value;
 
                 DB::table('invoices')
                     ->where('invoice_id', $invoice->invoice_id)

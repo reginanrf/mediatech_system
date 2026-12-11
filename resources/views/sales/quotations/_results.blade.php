@@ -26,7 +26,7 @@
                             {{ QuotationFormat::rupiah($q->grand_total) }}
                         </td>
                         <td class="whitespace-nowrap px-5 py-4">
-                            <span class="rounded-full px-3 py-1 text-xs font-semibold
+                            <span class="rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap
                                 {{ $q->status === 'Approved'
                                     ? 'bg-emerald-50 text-emerald-700'
                                     : ($q->status === 'Rejected'
@@ -38,13 +38,29 @@
                             </span>
                         </td>
                         <td class="whitespace-nowrap px-5 py-4">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                             <button type="button" data-modal-url="{{ route('quotations.show', $q) }}" class="font-semibold text-primary-600 hover:underline">Detail</button>
                             @if($q->status === 'Draft')
-                                <a href="{{ route('quotations.edit', $q) }}" class="ml-3 font-semibold text-primary-600 hover:underline">Edit</a>
+                                <a href="{{ route('quotations.edit', $q) }}" class="font-semibold text-primary-600 hover:underline">Edit</a>
                             @endif
-                            <a class="ml-3 font-semibold text-primary-600 hover:underline"
+                            @if($q->status === 'Pending Approval')
+                                @php
+                                    $canReview = auth()->user()->can('quotations.approve')
+                                        && ((int) $q->created_by !== (int) auth()->id() || auth()->user()->isSuperAdmin());
+                                    $reviewHint = auth()->user()->can('quotations.approve')
+                                        ? 'Pembuat quotation tidak dapat menyetujui dokumennya sendiri. Minta Manager atau Super Admin lain untuk melakukan Review.'
+                                        : 'Review quotation hanya dapat dilakukan oleh Manager atau Super Admin yang bukan pembuat dokumen.';
+                                @endphp
+                                @if($canReview)
+                                    <button type="button" data-modal-url="{{ route('quotations.show', $q) }}" class="font-semibold text-primary-600 hover:underline">Review</button>
+                                @else
+                                    <button type="button" class="font-semibold text-primary-600 hover:underline" data-action-denied="{{ $reviewHint }}">Review</button>
+                                @endif
+                            @endif
+                            <a class="font-semibold text-primary-600 hover:underline"
                                href="{{ route('quotations.print', $q) }}"
                                target="_blank" rel="noopener">Print</a>
+                            </div>
                         </td>
                     </tr>
                 @empty

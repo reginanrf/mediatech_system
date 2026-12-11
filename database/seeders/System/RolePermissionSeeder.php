@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\System;
 
+use App\Support\MasterDataAccess;
 use Database\Seeders\Support\SeederSupport;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ class RolePermissionSeeder extends Seeder
 
         $grant = [
             'Super Admin' => $allPermissionCodes,
-            'Purchasing' => ['delivery_notes.read', 'delivery_notes.export', 'supplier_pos.export', 'dashboard.read', 'sales_orders.read', 'supplier_pos.read', 'supplier_pos.create', 'supplier_pos.update', 'master_data.read'],
+            'Purchasing' => ['delivery_notes.read', 'delivery_notes.export', 'supplier_pos.export', 'dashboard.read', 'sales_orders.read', 'supplier_pos.read', 'supplier_pos.create', 'supplier_pos.update', 'master_data.read', ...MasterDataAccess::permissionCodes('Purchasing')],
             'Sales' => [
                 'customer_pos.export', 'delivery_notes.read', 'delivery_notes.export',
                 'customer_pos.read', 'customer_pos.create',
@@ -30,6 +31,7 @@ class RolePermissionSeeder extends Seeder
                 'quotations.read', 'quotations.create', 'quotations.update', 'quotations.soft_delete', 'quotations.restore', 'quotations.export',
                 'sales_orders.read', 'sales_orders.create', 'sales_orders.update', 'sales_orders.cancel', 'sales_orders.export',
                 'master_data.read', 'master_data.create', 'master_data.update',
+                ...MasterDataAccess::permissionCodes('Sales'),
                 'commissions.read',
             ],
             'Manager' => [
@@ -38,6 +40,7 @@ class RolePermissionSeeder extends Seeder
                 'quotations.read', 'quotations.create', 'quotations.update', 'quotations.approve', 'quotations.export',
                 'sales_orders.read', 'sales_orders.create', 'sales_orders.update', 'sales_orders.export',
                 'master_data.read', 'master_data.create', 'master_data.update', 'master_data.export',
+                ...MasterDataAccess::permissionCodes('Manager'),
                 'audit.read', 'audit.export', 'profit.read', 'profit.export',
                 'commissions.read', 'commissions.read_all', 'commissions.export',
             ],
@@ -48,6 +51,7 @@ class RolePermissionSeeder extends Seeder
                 'sales_orders.read',
                 'inventory.read', 'inventory.create', 'inventory.update', 'inventory.post', 'inventory.export',
                 'master_data.read', 'master_data.create', 'master_data.update',
+                ...MasterDataAccess::permissionCodes('Warehouse'),
             ],
             'Finance' => [
                 'dashboard.read', 'dashboard.export',
@@ -57,6 +61,7 @@ class RolePermissionSeeder extends Seeder
                 'cash_flow.read', 'cash_flow.export',
                 'petty_cash.read', 'petty_cash.create', 'petty_cash.update', 'petty_cash.soft_delete', 'petty_cash.export',
                 'master_data.read', 'master_data.create', 'master_data.update',
+                ...MasterDataAccess::permissionCodes('Finance'),
             ],
             'Finance Manager/Director' => [
                 'dashboard.read', 'dashboard.export',
@@ -66,6 +71,7 @@ class RolePermissionSeeder extends Seeder
                 'cash_flow.read', 'cash_flow.export',
                 'petty_cash.read', 'petty_cash.create', 'petty_cash.update', 'petty_cash.soft_delete', 'petty_cash.restore', 'petty_cash.approve', 'petty_cash.post', 'petty_cash.export',
                 'master_data.read', 'master_data.create', 'master_data.update', 'master_data.export',
+                ...MasterDataAccess::permissionCodes('Finance Manager/Director'),
                 'audit.read', 'audit.export', 'profit.read', 'profit.export',
                 'commissions.read', 'commissions.read_all', 'commissions.export',
             ],

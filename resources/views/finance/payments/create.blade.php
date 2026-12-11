@@ -107,7 +107,8 @@
                     </div>
                     <div class="sm:col-span-2">
                         <label for="reference_number" class="mb-1.5 block text-[11px] font-bold text-neutral-600">Nomor referensi <span class="text-error-500">*</span></label>
-                        <input id="reference_number" type="text" name="reference_number" maxlength="120" value="{{ old('reference_number') }}" required placeholder="Nomor transfer / referensi pembayaran" class="h-[40px] w-full rounded-lg border border-neutral-200 bg-white px-3 text-[12px] text-neutral-700 outline-none focus:border-primary-300 focus:ring-2 focus:ring-primary-50">
+                        <input id="reference_number" type="text" name="reference_number" maxlength="120" value="{{ old('reference_number') }}" required placeholder="Contoh: TRF-20261210-001" class="h-[40px] w-full rounded-lg border border-neutral-200 bg-white px-3 text-[12px] text-neutral-700 outline-none focus:border-primary-300 focus:ring-2 focus:ring-primary-50">
+                        <p class="mt-1 text-[10px] leading-relaxed text-neutral-500">Ini nomor bukti transfer atau referensi bank, bukan nomor invoice. Invoice yang dibayar sudah dipilih di atas. Nomor yang sama pada rekening dan invoice yang sama tidak akan dicatat dua kali.</p>
                         @error('reference_number')<p class="mt-1 text-[10px] text-error-500">{{ $message }}</p>@enderror
                     </div>
                     <div class="sm:col-span-2">
@@ -147,7 +148,7 @@
             const account = document.getElementById('bank_account_id');
             const proof = document.getElementById('proof');
             const rupiah = (value) => new Intl.NumberFormat('id-ID', {
-                style: 'currency', currency: 'IDR', maximumFractionDigits: 0
+                style: 'currency', currency: 'IDR', minimumFractionDigits: 2, maximumFractionDigits: 2
             }).format(Number(value || 0));
 
             const updateInvoice = () => {

@@ -27,7 +27,7 @@ class PermissionSeeder extends Seeder
             'cash_flow' => ['read', 'export'],
             'petty_cash' => ['read', 'create', 'update', 'soft_delete', 'restore', 'permanent_delete', 'approve', 'post', 'reverse', 'export'],
             'inventory' => ['read', 'create', 'update', 'post', 'reverse', 'export'],
-            'master_data' => ['read', 'create', 'update', 'soft_delete', 'restore', 'permanent_delete', 'export'],
+            'master_data' => ['read', 'create', 'update', 'soft_delete', 'restore', 'permanent_delete', 'export', 'customers', 'suppliers', 'products', 'categories', 'warehouses', 'bank_accounts'],
             'users' => ['read', 'create', 'update', 'assign_roles', 'export'],
             'cms' => ['read', 'create', 'update', 'soft_delete', 'restore', 'permanent_delete', 'export'],
             'audit' => ['read', 'export'],
@@ -41,7 +41,16 @@ class PermissionSeeder extends Seeder
             'update' => 'Mengubah data', 'delete' => 'Menghapus role', 'soft_delete' => 'Menghapus sementara',
             'restore' => 'Memulihkan data', 'permanent_delete' => 'Menghapus permanen', 'cancel' => 'Membatalkan transaksi',
             'cancel_override' => 'Membatalkan di luar grace period', 'post' => 'Memposting transaksi',
-            'reverse' => 'Membalik/mengoreksi transaksi', 'approve' => 'Menyetujui atau memvalidasi', 'export' => 'Mengekspor data', 'assign_roles' => 'Menetapkan role pengguna',
+            'reverse' => 'Membalik/mengoreksi transaksi', 'approve' => 'Menyetujui atau memvalidasi', 'export' => 'Mengekspor data',             'assign_roles' => 'Menetapkan role pengguna',
+        ];
+
+        $descriptions = [
+            'master_data.customers' => 'Membuka bagian Customers pada Master Data',
+            'master_data.suppliers' => 'Membuka bagian Suppliers pada Master Data',
+            'master_data.products' => 'Membuka bagian Products pada Master Data',
+            'master_data.categories' => 'Membuka bagian Kategori pada Master Data',
+            'master_data.warehouses' => 'Membuka bagian Warehouses pada Master Data',
+            'master_data.bank_accounts' => 'Membuka bagian Rekening pada Master Data',
         ];
 
         foreach ($modules as $module => $operations) {
@@ -55,7 +64,7 @@ class PermissionSeeder extends Seeder
                     [
                         'module_code' => $module,
                         'operation_code' => $operation,
-                        'description' => ($labels[$operation] ?? $operation).' pada modul '.ucwords(str_replace('_', ' ', $module)),
+                        'description' => $descriptions[$code] ?? (($labels[$operation] ?? $operation).' pada modul '.ucwords(str_replace('_', ' ', $module))),
                         // Penetapan role dan pengelolaan role adalah izin istimewa;
                         // hanya Super Admin menerimanya melalui RolePermissionSeeder.
                         'is_assignable' => ! (($module === 'users' && $operation === 'assign_roles') || $module === 'role_management'),

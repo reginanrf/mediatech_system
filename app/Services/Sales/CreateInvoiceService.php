@@ -2,7 +2,6 @@
 
 namespace App\Services\Sales;
 
-use App\Enums\InvoiceStatus;
 use App\Models\Sales\Invoice;
 use App\Models\User;
 use App\Services\Audit\AuditLogService;
@@ -46,6 +45,23 @@ class CreateInvoiceService
             if ($prior->contains(fn ($invoice) => $invoice->items_count === 0 || ($invoice->invoice_type === 'Termin' && $invoice->installment_percent === null))) {
                 throw ValidationException::withMessages(['sales_order_id' => 'Rekonsiliasi rincian invoice historis sebelum menerbitkan tagihan berikutnya.']);
             }
+            $hasService = DB::table('sales_order_items')
+                ->where('sales_order_id', $salesOrder->sales_order_id)
+                ->whereRaw("LOWER(COALESCE(item_kind_snapshot, '')) = 'jasa'")
+                ->exists();
+
+            if ($hasService && $invoiceType !== 'Termin') {
+                throw ValidationException::withMessages([
+                    'invoice_type' => 'Sales Order yang berisi jasa harus ditagihkan dengan Termin. Jasa tidak memiliki jumlah penyerahan, jadi mode Barang keluar tidak dapat menagihkannya.',
+                ]);
+            }
+
+            if ($hasService && $prior->contains(fn ($invoice) => $invoice->invoice_type !== 'Termin')) {
+                throw ValidationException::withMessages([
+                    'sales_order_id' => 'SO campuran ini sudah pernah ditagih sebagai Barang keluar, sehingga sisa jasa tidak bisa ditagihkan. Untuk SO yang berisi jasa, gunakan Termin sejak invoice pertama.',
+                ]);
+            }
+
             if ($prior->contains(fn ($invoice) => $invoice->invoice_type !== $invoiceType)) {
                 throw ValidationException::withMessages(['invoice_type' => 'Mode tagihan untuk satu Sales Order harus konsisten.']);
             }
@@ -105,9 +121,7 @@ class CreateInvoiceService
                 'due_date' => $data['due_date'],
                 'invoice_type' => $invoiceType,
                 'installment_percent' => $data['installment_percent'] ?? null,
-                'status' => $data['due_date'] < now()->toDateString()
-                    ? InvoiceStatus::OVERDUE
-                    : InvoiceStatus::OUTSTANDING,
+                'status' => ResolveInvoiceStatus::determine((float) (string) $grandTotal, 0, $data['due_date']),
                 'total_amount' => (string) $grandTotal,
                 'notes' => $data['notes'] ?? null,
             ]);

@@ -3,6 +3,7 @@
 namespace App\Services\Finance;
 
 use App\Models\Finance\CashTransaction;
+use App\Support\PeriodLabel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -57,6 +58,7 @@ class CashFlowQueryService
 
     public function summary(array $filters): array
     {
+        $filters = $this->normalizedFilters($filters);
         $base = CashTransaction::query()->filter($filters)->posted();
 
         $cashIn = (clone $base)->where('transaction_type', 'Cash In')->sum('amount');
@@ -67,6 +69,7 @@ class CashFlowQueryService
             'cash_out' => (float) $cashOut,
             'net' => (float) $cashIn - (float) $cashOut,
             'count' => (clone $base)->count(),
+            'period_label' => PeriodLabel::forMonth($filters['month']),
         ];
     }
 
@@ -96,10 +99,9 @@ class CashFlowQueryService
         $filters = $this->normalizedFilters($filters);
 
         return CashTransaction::query()
-            ->with(['bankAccount', 'recordedBy'])
+            ->with(['bankAccount', 'recordedBy', 'payment', 'pettyCash'])
             ->filter($filters)
             ->posted()
-            ->orderByDesc('transaction_date')
-            ->orderByDesc('cash_transaction_id');
+            ->orderBy('cash_transaction_id');
     }
 }

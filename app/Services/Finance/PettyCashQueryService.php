@@ -3,6 +3,7 @@
 namespace App\Services\Finance;
 
 use App\Models\Finance\PettyCashTransaction;
+use App\Support\PeriodLabel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -56,6 +57,7 @@ class PettyCashQueryService
 
     public function summary(array $filters): array
     {
+        $filters = $this->normalizedFilters($filters);
         $base = PettyCashTransaction::query()->notDeleted()->filter($filters)->posted();
 
         $pemasukan = (clone $base)->where('transaction_type', 'Pemasukan')->sum('amount');
@@ -66,6 +68,7 @@ class PettyCashQueryService
             'pengeluaran' => (float) $pengeluaran,
             'net' => (float) $pemasukan - (float) $pengeluaran,
             'count' => (clone $base)->count(),
+            'period_label' => PeriodLabel::forMonth($filters['month']),
         ];
     }
 

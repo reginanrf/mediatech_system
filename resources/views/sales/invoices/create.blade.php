@@ -62,6 +62,7 @@
                             <option value="Termin" @selected(old('invoice_type') === 'Termin')>Termin</option>
                         </select>
                         <p class="mt-1 text-[10px] leading-relaxed text-neutral-400">Barang keluar mengikuti jumlah yang sudah dikirim; Termin mengikuti persentase kumulatif dari nilai Sales Order.</p>
+                        <p id="mixed-so-notice" class="mt-2 hidden text-[10px] leading-relaxed text-[#836d25]">Sales Order ini berisi jasa. Penagihan memakai Termin agar barang dan jasa bisa ditagih bersama. Mode Barang keluar tidak menagihkan jasa.</p>
                         @error('invoice_type')<p class="mt-1 text-[10px] text-error-500">{{ $message }}</p>@enderror
                     </div>
                     <label id="installment-field" class="hidden text-xs font-semibold">Persentase termin (%)
@@ -160,7 +161,7 @@
             </div>
         </form>
 
-        <dialog id="invoice-confirm-dialog" class="w-[min(440px,calc(100%-2rem))] rounded-xl border border-neutral-200 p-0 shadow-2xl backdrop:bg-neutral-900/40">
+        <dialog id="invoice-confirm-dialog" class="ui-dialog w-[min(440px,calc(100%-2rem))] rounded-xl border border-neutral-200 p-0 shadow-2xl backdrop:bg-neutral-900/40">
             <div class="p-5">
                 <div class="grid h-10 w-10 place-items-center rounded-full bg-warning-50 text-warning-500">
                     <svg class="h-5 w-5 fill-none stroke-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3l-7.5-13.1a2 2 0 0 0-3.4 0Z" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -252,8 +253,15 @@
                     }
 
                     showOrderInformation(selectedOrder);
+                    const mustUseTerm = Boolean(selectedOrder.requires_term) && !selectedOrder.mode;
+                    document.getElementById('mixed-so-notice')?.classList.toggle('hidden', !selectedOrder.requires_term);
                     for (const option of typeSelect.options) {
-                        option.disabled = Boolean(selectedOrder.mode && selectedOrder.mode !== option.value);
+                        const locked = Boolean(selectedOrder.mode && selectedOrder.mode !== option.value);
+                        option.disabled = locked || (mustUseTerm && option.value === 'Barang keluar');
+                    }
+                    if (mustUseTerm && typeSelect.value === 'Barang keluar') {
+                        typeSelect.value = 'Termin';
+                        return renderItems();
                     }
                     if (selectedOrder.mode && typeSelect.value !== selectedOrder.mode) {
                         typeSelect.value = selectedOrder.mode;

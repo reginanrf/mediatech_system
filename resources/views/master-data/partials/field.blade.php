@@ -48,6 +48,10 @@
                         {{ $optionLabel }}</option>
                 @endforeach
             </select>
+        @elseif ($type === 'money')
+            <input id="{{ $name }}" name="{{ $name }}" type="text" inputmode="decimal" data-money value="{{ $current }}"
+                placeholder="{{ $placeholder !== '' ? $placeholder : '0' }}" @if ($required) required @endif
+                class="{{ $inputClass }} h-10">
         @else
             <input id="{{ $name }}" name="{{ $name }}" type="{{ $type }}" value="{{ $current }}"
                 placeholder="{{ $placeholder }}" @if ($required) required @endif

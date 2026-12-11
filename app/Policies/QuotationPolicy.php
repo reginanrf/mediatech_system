@@ -29,7 +29,11 @@ class QuotationPolicy
 
     public function approve(User $user, Quotation $quotation): bool
     {
-        return $user->can('quotations.approve') && $quotation->status === 'Pending Approval' && (int) $quotation->created_by !== (int) $user->user_id;
+        $ownDocument = (int) $quotation->created_by === (int) $user->user_id;
+
+        return $user->can('quotations.approve')
+            && $quotation->status === 'Pending Approval'
+            && (! $ownDocument || $user->isSuperAdmin());
     }
 
     public function softDelete(User $user, Quotation $quotation): bool

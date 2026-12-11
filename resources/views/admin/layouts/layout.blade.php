@@ -5,7 +5,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') | Meditech</title>
+    @php
+        $documentTitle = trim($__env->yieldContent('title'));
+        if ($documentTitle === '') {
+            $documentTitle = trim($__env->yieldContent('page_title')) ?: 'Dashboard';
+        }
+    @endphp
+    <title>{{ $documentTitle }} | Meditech</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
@@ -138,6 +144,11 @@
             <x-admin.navbar-admin />
             <main
                 class="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-[14px] pb-10 pt-[22px] sm:px-[22px] sm:pt-[27px] xl:px-[30px]">
+                @if (session('info'))
+                    <div role="status"
+                        class="mb-4 rounded-lg border border-[#f7e5a9] bg-[#fdf9ec] px-4 py-3 text-[12px] font-medium text-[#836d25]">
+                        {{ session('info') }}</div>
+                @endif
                 @if (session('success'))
                     <div role="status"
                         class="mb-4 flex items-start gap-3 rounded-lg border border-[#bfe5cf] bg-[#eaf7f0] px-4 py-3 text-[12px] font-medium text-[#16805d]">
@@ -166,6 +177,59 @@
             class="fixed inset-0 z-30 hidden cursor-pointer bg-[#111827]/40 peer-checked/sidebar-toggle:block min-[768px]:hidden"
             aria-label="Tutup navigasi"></label>
     </div>
+    <dialog id="action-denied-dialog" class="ui-dialog max-w-md">
+        <div class="px-5 py-5">
+            <h2 class="text-[15px] font-bold text-neutral-900">Aksi tidak tersedia</h2>
+            <p id="action-denied-message" class="mt-2 text-[12px] leading-relaxed text-neutral-600"></p>
+            <div class="mt-4 flex justify-end">
+                <button type="button" class="rounded-lg bg-neutral-100 px-4 py-2 text-[12px] font-semibold" data-action-denied-close>Mengerti</button>
+            </div>
+        </div>
+    </dialog>
+    <script>
+        (() => {
+            const dialog = document.getElementById('action-denied-dialog');
+            const message = document.getElementById('action-denied-message');
+            document.addEventListener('click', (event) => {
+                const button = event.target.closest('[data-action-denied]');
+                if (!button || !dialog) return;
+                event.preventDefault();
+                message.textContent = button.getAttribute('data-action-denied') || 'Kamu tidak dapat melakukan aksi ini.';
+                dialog.showModal();
+            });
+            dialog?.querySelector('[data-action-denied-close]')?.addEventListener('click', () => dialog.close());
+
+            const normalizeMoney = (value) => {
+                const text = String(value ?? '').trim().replace(/[^\d.,]/g, '');
+                if (text === '') return '';
+                if (text.includes(',')) {
+                    const [whole, fraction = ''] = text.split(',');
+                    return `${whole.replace(/\./g, '')},${fraction.replace(/\D/g, '').slice(0, 2)}`;
+                }
+                const parts = text.split('.');
+                if (parts.length > 1 && parts.at(-1).length !== 3) {
+                    const fraction = parts.pop().slice(0, 2);
+                    return `${parts.join('')},${fraction}`;
+                }
+                return parts.join('');
+            };
+            const formatMoney = (value) => {
+                const cleaned = normalizeMoney(value);
+                if (cleaned === '') return '';
+                const [whole, fraction] = cleaned.split(',');
+                const grouped = (whole.replace(/^0+(?=\d)/, '') || '0').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                return fraction !== undefined ? `${grouped},${fraction}` : grouped;
+            };
+            const plainMoney = (value) => normalizeMoney(value).replace(',', '.');
+            document.querySelectorAll('[data-money]').forEach((input) => { input.value = formatMoney(input.value); });
+            document.addEventListener('input', (event) => {
+                if (event.target.matches?.('[data-money]')) event.target.value = formatMoney(event.target.value);
+            });
+            document.addEventListener('submit', (event) => {
+                event.target.querySelectorAll?.('[data-money]')?.forEach((input) => { input.value = plainMoney(input.value); });
+            }, true);
+        })();
+    </script>
     @stack('scripts')
 </body>
 

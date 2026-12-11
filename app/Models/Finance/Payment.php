@@ -27,6 +27,9 @@ class Payment extends Model
         'recorded_by',
         'validated_by',
         'validated_at',
+        'rejected_by',
+        'rejected_at',
+        'rejection_reason',
         'status',
     ];
 
@@ -36,6 +39,7 @@ class Payment extends Model
             'payment_date' => 'date',
             'amount' => 'decimal:2',
             'validated_at' => 'datetime',
+            'rejected_at' => 'datetime',
             'status' => PaymentStatus::class,
         ];
     }
@@ -53,6 +57,11 @@ class Payment extends Model
     public function validatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'validated_by', 'user_id');
+    }
+
+    public function rejectedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by', 'user_id');
     }
 
     public function attachments(): HasMany

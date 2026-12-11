@@ -84,7 +84,7 @@
     </label>
     <label class="text-xs font-semibold text-neutral-600 md:col-span-2">
         Harga satuan
-        <input type="number" min="0" step="0.01" required name="items[{{ $i }}][unit_price]" data-item-price
+        <input type="text" inputmode="decimal" required name="items[{{ $i }}][unit_price]" data-item-price data-money
             value="{{ $item['unit_price'] ?? '' }}" class="mt-1 w-full rounded border border-neutral-200 px-2 py-2 text-sm">
     </label>
     <div class="flex items-start md:col-span-1">

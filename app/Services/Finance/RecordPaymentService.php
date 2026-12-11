@@ -67,6 +67,41 @@ class RecordPaymentService
                     }
                 }
 
+                $reference = trim($data['reference_number']);
+                $duplicateQuery = DB::table('payments as p')
+                    ->join('payment_allocations as pa', 'pa.payment_id', '=', 'p.payment_id')
+                    ->where('pa.invoice_id', $invoice->invoice_id)
+                    ->whereRaw('LOWER(p.reference_number) = ?', [mb_strtolower($reference)])
+                    ->whereIn('p.status', [
+                        PaymentStatus::PENDING_VALIDATION->value,
+                        PaymentStatus::VALIDATED->value,
+                    ])
+                    ->when(
+                        $bankAccountId,
+                        fn ($query) => $query->where('p.bank_account_id', $bankAccountId),
+                        fn ($query) => $query->whereNull('p.bank_account_id')
+                    )
+                    ->lockForUpdate();
+
+                $samePaymentId = (clone $duplicateQuery)
+                    ->whereRaw('ABS(p.amount - ?) < 0.001', [$amount])
+                    ->value('p.payment_id');
+
+                if ($samePaymentId) {
+                    return Payment::query()->findOrFail($samePaymentId)->load([
+                        'bankAccount',
+                        'recordedBy',
+                        'attachments',
+                        'allocations.invoice',
+                    ]);
+                }
+
+                if ($data['payment_method'] !== 'Tunai' && (clone $duplicateQuery)->exists()) {
+                    throw ValidationException::withMessages([
+                        'reference_number' => 'Nomor referensi ini sudah dipakai untuk rekening dan invoice yang sama.',
+                    ]);
+                }
+
                 // Nomor final dibentuk dari payment_id agar tetap unik saat ada request bersamaan.
                 $payment = Payment::query()->create([
                     'payment_number' => 'TEMP-'.Str::uuid(),
@@ -74,7 +109,7 @@ class RecordPaymentService
                     'amount' => number_format($amount, 2, '.', ''),
                     'payment_method' => $data['payment_method'],
                     'bank_account_id' => $bankAccountId,
-                    'reference_number' => trim($data['reference_number']),
+                    'reference_number' => $reference,
                     'notes' => $data['notes'] ?? null,
                     'recorded_by' => $actor->user_id,
                     'validated_by' => null,

@@ -29,7 +29,7 @@ class SalesOrderController extends Controller
         $perPage = (int) $request->input('per_page', 10);
         $perPage = in_array($perPage, $allowedPerPage, true) ? $perPage : 10;
 
-        $query = SalesOrder::query()->with(['items', 'customerPurchaseOrder']);
+        $query = SalesOrder::query()->with(['items.product', 'customerPurchaseOrder']);
 
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));
@@ -53,14 +53,22 @@ class SalesOrderController extends Controller
         $cancelable = $orders->getCollection()->mapWithKeys(
             fn (SalesOrder $o) => [$o->sales_order_id => $this->cancellation->canShowCancel($o, $actor)]
         );
+        $cancelHints = $orders->getCollection()->mapWithKeys(
+            fn (SalesOrder $o) => [$o->sales_order_id => $this->cancellation->unavailableReason($o, $actor)]
+        );
 
         if ($request->ajax()) {
-            return view('sales.sales-orders._results', ['orders' => $orders, 'cancelable' => $cancelable]);
+            return view('sales.sales-orders._results', [
+                'orders' => $orders,
+                'cancelable' => $cancelable,
+                'cancelHints' => $cancelHints,
+            ]);
         }
 
         return view('sales.sales-orders.index', [
             'orders' => $orders,
             'cancelable' => $cancelable,
+            'cancelHints' => $cancelHints,
             'statuses' => SalesOrderStatus::values(),
             'perPage' => $perPage,
         ]);
@@ -159,15 +167,24 @@ class SalesOrderController extends Controller
         ]);
     }
 
-    public function exportPdf(): View|RedirectResponse
+    public function exportPdf(Request $request): View
     {
-        $orders = SalesOrder::query()->with('customerPurchaseOrder')->latest('sales_order_id')->get();
+        $query = SalesOrder::query()->with(['items.product', 'customerPurchaseOrder']);
 
-        if (view()->exists('print.sales-orders.index')) {
-            return view('print.sales-orders.index', ['orders' => $orders]);
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $like = '%'.addcslashes($search, '\\%_').'%';
+            $query->where(function ($q) use ($like) {
+                $q->where('so_number', 'like', $like)
+                    ->orWhere('sold_to_name_snapshot', 'like', $like)
+                    ->orWhere('reference_number', 'like', $like);
+            });
         }
 
-        return redirect()->route('sales-orders.index')
-            ->with('info', 'Export PDF daftar Sales Order sedang disiapkan.');
+        if ($request->filled('status') && in_array($request->input('status'), SalesOrderStatus::values(), true)) {
+            $query->where('status', $request->input('status'));
+        }
+
+        return view('print.sales-orders.index', ['orders' => $query->latest('sales_order_id')->get()]);
     }
 }

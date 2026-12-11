@@ -21,7 +21,7 @@ class UpdatePettyCashRequest extends FormRequest
             'amount' => ['required', 'numeric', 'min:1'],
             'description' => ['required', 'string', 'max:1000'],
             'payment_method' => ['required', Rule::in(['Tunai', 'Transfer bank', 'Virtual account', 'Lainnya'])],
-            'bank_account_id' => ['nullable', 'exists:bank_accounts,bank_account_id'],
+            'bank_account_id' => ['nullable', Rule::exists('bank_accounts', 'bank_account_id')->whereNull('deleted_at')->where('is_active', true)],
             'proof' => ['nullable', 'file', 'max:2048', 'mimes:jpg,jpeg,png,pdf'],
         ];
     }

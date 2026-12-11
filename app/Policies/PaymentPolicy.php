@@ -28,4 +28,9 @@ class PaymentPolicy
         return $user->can('payments.approve')
             && $payment->status === PaymentStatus::PENDING_VALIDATION;
     }
+
+    public function reject(User $user, Payment $payment): bool
+    {
+        return $this->validate($user, $payment);
+    }
 }

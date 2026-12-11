@@ -437,6 +437,41 @@ class QuotationWorkflowTest extends TestCase
         );
     }
 
+    public function test_super_admin_can_approve_own_quotation(): void
+    {
+        $roleId = DB::table('roles')->insertGetId([
+            'role_name' => 'Super Admin',
+            'description' => 'Akses penuh',
+            'is_system_role' => true,
+            'is_super_admin' => true,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $admin = User::create([
+            'name' => 'Mirachel',
+            'email' => 'mirachel@test.local',
+            'password' => Hash::make('password'),
+            'is_active' => true,
+        ]);
+        DB::table('user_roles')->insert([
+            'user_id' => $admin->user_id,
+            'role_id' => $roleId,
+            'assigned_by' => null,
+            'assigned_at' => now(),
+        ]);
+
+        $quotation = $this->service->create($this->quotationData(), $admin);
+        $this->service->submit($quotation, $admin);
+        $this->service->decide($quotation->fresh(), 'Approved', null, $admin->fresh());
+
+        $this->assertDatabaseHas('quotations', [
+            'quotation_id' => $quotation->quotation_id,
+            'status' => 'Approved',
+            'created_by' => $admin->user_id,
+        ]);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | 6. MANAGER APPROVAL

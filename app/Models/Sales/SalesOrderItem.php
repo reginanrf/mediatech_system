@@ -43,7 +43,29 @@ class SalesOrderItem extends Model
      */
     public function isPhysical(): bool
     {
-        return $this->item_kind_snapshot === 'Barang';
+        return strcasecmp((string) $this->item_kind_snapshot, 'Barang') === 0;
+    }
+
+    /**
+     * Baris yang masuk kolom pengiriman: barang, atau data lama yang jenisnya belum terisi
+     * selama produknya bukan jasa.
+     */
+    public function countsTowardDelivery(): bool
+    {
+        $kind = strtolower(trim((string) $this->item_kind_snapshot));
+        if ($kind === 'jasa') {
+            return false;
+        }
+        if ($kind === 'barang') {
+            return true;
+        }
+
+        $type = $this->relationLoaded('product') ? $this->product?->product_type : null;
+        if ($type instanceof \App\Enums\ProductType) {
+            return $type === \App\Enums\ProductType::GOODS;
+        }
+
+        return $kind === '';
     }
 
     /** Barang manual tanpa Product ID belum bisa diproses Inventory (PR-INT-04). */

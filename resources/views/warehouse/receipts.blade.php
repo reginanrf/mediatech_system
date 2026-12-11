@@ -38,9 +38,9 @@
                     @can('inventory.post')<a href="{{ route('goods-receipts.serials.edit', ['id' => $r->receipt_id, 'item' => $r->receipt_item_id]) }}">Daftarkan serial</a>@endcan
                 @endif
             </td>
-            <td><a class="op-link" href="{{ route('goods-receipts.print', $r->receipt_id) }}" target="_blank" rel="noopener">Cetak penerimaan</a>
+            <td><div class="flex flex-wrap gap-2"><a class="op-link" href="{{ route('goods-receipts.print', $r->receipt_id) }}" target="_blank" rel="noopener">Cetak penerimaan</a>
                 @can('view-delivery-notes')<a class="op-link" href="{{ route('goods-receipts.delivery-notes', ['id' => $r->receipt_id, 'item' => $r->receipt_item_id]) }}" target="_blank" rel="noopener">Surat jalan terkait</a>@endcan
-            </td>
+            </div></td>
         </tr>
     @empty
         <tr><td colspan="9" class="text-neutral-500">Belum ada data.</td></tr>

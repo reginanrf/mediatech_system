@@ -76,8 +76,9 @@
                         <dl class="space-y-4">
                             <div>
                                 <dt class="text-sm font-medium text-neutral-500">Nominal</dt>
-                                <dd class="mt-1 text-xl font-sans font-bold {{ $tx->amount > 0 ? 'text-success-500' : 'text-neutral-700' }}">
-                                    {{ $tx->amount > 0 ? '+' : '−' }} {{ number_format(abs((float) $tx->amount), 2, ',', '.') }}
+                                @php $flowType = $tx->transaction_type?->value ?? (string) $tx->transaction_type; $outflow = \App\Support\MoneyDisplay::isOutflow($flowType); @endphp
+                                <dd class="mt-1 text-xl font-sans font-bold {{ $outflow ? 'text-error-500' : 'text-success-500' }}">
+                                    {{ \App\Support\MoneyDisplay::signed($tx->amount, $outflow) }}
                                 </dd>
                             </div>
                             <div>
@@ -108,9 +109,9 @@
                                 <dt class="text-sm font-medium text-neutral-500">Referensi</dt>
                                 <dd class="mt-1 text-lg font-sans text-neutral-900">
                                     @if ($tx->source_type?->value === 'PAYMENT' && $tx->payment_id)
-                                        PAY-{{ $tx->payment_id }}
+                                        {{ $tx->payment?->payment_number ?: 'PAY-'.$tx->payment_id }}
                                     @elseif ($tx->source_type?->value === 'PETTY_CASH' && $tx->petty_cash_id)
-                                        PC-{{ $tx->petty_cash_id }}
+                                        {{ $tx->pettyCash?->transaction_number ?: 'PC-'.$tx->petty_cash_id }}
                                     @else
                                         MANUAL
                                     @endif

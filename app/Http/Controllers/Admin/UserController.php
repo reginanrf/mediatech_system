@@ -41,7 +41,7 @@ class UserController extends Controller
 
     public function export(Request $request)
     {
-        $query = $this->filteredUsersQuery($request)->with('roles')->orderBy('name');
+        $query = $this->filteredUsersQuery($request)->with('roles')->orderBy('user_id');
         $filename = 'meditech-user-management-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($query) {

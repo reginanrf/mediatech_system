@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class PrototypeIntegrationTest extends TestCase
@@ -26,6 +27,8 @@ class PrototypeIntegrationTest extends TestCase
         $this->actingAs(User::where('email', 'mirachel@meditech.co.id')->firstOrFail());
     }
 
+    #[Group('smoke')]
+    #[Group('e2e')]
     public function test_seeded_operational_pages_render_from_the_internal_domain(): void
     {
         foreach (['dashboard', 'quotations.index', 'customer-pos.index', 'sales-orders.index', 'invoices.index',

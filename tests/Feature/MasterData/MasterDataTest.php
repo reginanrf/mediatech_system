@@ -3,12 +3,14 @@
 namespace Tests\Feature\MasterData;
 
 use App\Models\User;
+use App\Support\MasterDataAccess;
 use Database\Seeders\System\PermissionSeeder;
 use Database\Seeders\System\RolePermissionSeeder;
 use Database\Seeders\System\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class MasterDataTest extends TestCase
@@ -61,12 +63,14 @@ class MasterDataTest extends TestCase
             'updated_at' => now(),
         ], 'role_id');
 
-        DB::table('role_permissions')->insert([
-            'role_id' => $roleId,
-            'permission_id' => (int) DB::table('permissions')->where('permission_code', 'master_data.read')->value('permission_id'),
-            'granted_by' => null,
-            'granted_at' => now(),
-        ]);
+        foreach (['master_data.read', 'master_data.customers'] as $code) {
+            DB::table('role_permissions')->insert([
+                'role_id' => $roleId,
+                'permission_id' => (int) DB::table('permissions')->where('permission_code', $code)->value('permission_id'),
+                'granted_by' => null,
+                'granted_at' => now(),
+            ]);
+        }
 
         return $this->userWithRole('Viewer Master', 'viewer@meditech.test');
     }
@@ -179,6 +183,7 @@ class MasterDataTest extends TestCase
 
         $this->actingAs($user)->get(self::HOST.'/master-data/customers/create')->assertForbidden();
         $this->actingAs($user)->post(self::HOST.'/master-data/customers', [])->assertForbidden();
+        $this->actingAs($user)->get(self::HOST.'/master-data/products')->assertForbidden();
     }
 
     public function test_sales_can_create_customer_with_generated_code_and_audit_log(): void
@@ -289,6 +294,16 @@ class MasterDataTest extends TestCase
         $this->assertDatabaseHas('product_categories', ['category_id' => $categoryId, 'deleted_at' => null]);
     }
 
+    public function test_warehouse_cannot_open_customers_or_bank_accounts(): void
+    {
+        $user = $this->userWithRole('Warehouse');
+
+        $this->actingAs($user)->get(self::HOST.'/master-data/customers')->assertForbidden();
+        $this->actingAs($user)->get(self::HOST.'/master-data/bank-accounts')->assertForbidden();
+        $this->actingAs($user)->get(self::HOST.'/master-data')
+            ->assertRedirect(route('master-data.products.index'));
+    }
+
     public function test_warehouse_can_create_product_and_toggle_its_status(): void
     {
         $user = $this->userWithRole('Warehouse');
@@ -361,5 +376,106 @@ class MasterDataTest extends TestCase
         $this->assertDatabaseHas('product_categories', ['category_code' => 'CAT-001', 'category_name' => 'Networking']);
         $this->assertDatabaseHas('warehouses', ['warehouse_code' => 'WH-001', 'warehouse_name' => 'Gudang Serpong']);
         $this->assertDatabaseHas('suppliers', ['supplier_code' => 'SUP-0001', 'name' => 'PT Sinar Komputer']);
+    }
+
+    #[Group('integration')]
+    public function test_each_builtin_role_opens_only_its_default_sections(): void
+    {
+        $expectations = [
+            'Sales' => ['customers' => 200, 'products' => 200, 'suppliers' => 403, 'bank-accounts' => 403],
+            'Purchasing' => ['suppliers' => 200, 'products' => 200, 'customers' => 403, 'warehouses' => 403],
+            'Warehouse' => ['products' => 200, 'warehouses' => 200, 'categories' => 200, 'customers' => 403, 'bank-accounts' => 403],
+            'Finance' => ['customers' => 200, 'bank-accounts' => 200, 'products' => 200, 'suppliers' => 403, 'warehouses' => 403],
+            'Finance Manager/Director' => ['suppliers' => 200, 'bank-accounts' => 200, 'customers' => 200, 'warehouses' => 403],
+            'Manager' => ['warehouses' => 200, 'suppliers' => 200, 'customers' => 200, 'bank-accounts' => 403],
+            'Admin CMS' => ['customers' => 403, 'products' => 403],
+        ];
+
+        foreach ($expectations as $role => $tabs) {
+            $user = $this->userWithRole($role, str($role)->slug().'-section@meditech.test');
+            foreach ($tabs as $tab => $status) {
+                $this->assertSame(
+                    $status,
+                    $this->actingAs($user)->get(self::HOST.'/master-data/'.$tab)->getStatusCode(),
+                    $role.' '.$tab
+                );
+            }
+            $this->assertSame(MasterDataAccess::ROLE_DEFAULTS[$role], MasterDataAccess::allowed($user));
+        }
+    }
+
+    #[Group('usability')]
+    public function test_warehouse_page_only_shows_its_master_data_tabs(): void
+    {
+        $user = $this->userWithRole('Warehouse', 'warehouse-tabs@meditech.test');
+
+        $this->actingAs($user)->get(self::HOST.'/master-data/products')
+            ->assertOk()
+            ->assertSee('Products')
+            ->assertSee('Kategori')
+            ->assertSee('Warehouses')
+            ->assertDontSee('Customers')
+            ->assertDontSee('Rekening');
+    }
+
+    #[Group('usability')]
+    public function test_role_form_lists_master_data_sections_separately(): void
+    {
+        $admin = $this->userWithRole('Super Admin', 'role-editor@meditech.test');
+        $salesId = (int) DB::table('roles')->where('role_name', 'Sales')->value('role_id');
+
+        $this->actingAs($admin)->get(self::HOST.'/admin/roles/'.$salesId.'/edit')
+            ->assertOk()
+            ->assertSee('Bagian Customers')
+            ->assertSee('Bagian Products')
+            ->assertSee('Bagian Suppliers')
+            ->assertSee('Bagian Kategori')
+            ->assertSee('Bagian Warehouses')
+            ->assertSee('Bagian Rekening')
+            ->assertSee('hanya berlaku pada bagian yang dicentang');
+    }
+
+    #[Group('e2e')]
+    public function test_custom_role_limited_to_customers_can_maintain_only_that_section(): void
+    {
+        $roleId = DB::table('roles')->insertGetId([
+            'role_name' => 'Petugas Customer',
+            'description' => 'Hanya master data customer.',
+            'is_system_role' => false,
+            'is_super_admin' => false,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ], 'role_id');
+
+        foreach (['master_data.read', 'master_data.create', 'master_data.update', 'master_data.customers'] as $code) {
+            DB::table('role_permissions')->insert([
+                'role_id' => $roleId,
+                'permission_id' => (int) DB::table('permissions')->where('permission_code', $code)->value('permission_id'),
+                'granted_by' => null,
+                'granted_at' => now(),
+            ]);
+        }
+
+        $user = $this->userWithRole('Petugas Customer', 'petugas-customer@meditech.test');
+
+        $this->actingAs($user)->get(self::HOST.'/master-data')
+            ->assertRedirect(route('master-data.customers.index'));
+        $this->actingAs($user)->get(self::HOST.'/master-data/customers')
+            ->assertOk()
+            ->assertSee('Tambah customer')
+            ->assertDontSee('Products');
+        $this->actingAs($user)->get(self::HOST.'/master-data/products')->assertForbidden();
+        $this->actingAs($user)->get(self::HOST.'/master-data/bank-accounts')->assertForbidden();
+
+        $this->actingAs($user)->post(self::HOST.'/master-data/customers', [
+            'name' => 'Klinik Sehat Sentosa',
+            'industry_sector' => 'Rumah sakit',
+            'phone' => '021-555-0199',
+            'address' => 'Jl. Kesehatan No. 1',
+            'email' => 'admin@kliniksehat.id',
+        ])->assertRedirect(route('master-data.customers.index'));
+
+        $this->assertDatabaseHas('customers', ['name' => 'Klinik Sehat Sentosa']);
     }
 }

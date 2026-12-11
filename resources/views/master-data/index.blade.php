@@ -23,7 +23,7 @@
         </div>
         @if ($canCreate)
             <a href="{{ route("master-data.{$tab['key']}.create") }}"
-                class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-500 px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-primary-700"><svg
+                class="ui-create-action inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-500 px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-primary-700"><svg
                     class="h-4 w-4 fill-none stroke-current [stroke-width:1.8] [stroke-linecap:round]" aria-hidden="true">
                     <use href="#i-plus"></use>
                 </svg>Tambah {{ mb_strtolower($tab['label']) }}</a>

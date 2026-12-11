@@ -58,6 +58,21 @@
                 <div><dt class="text-[10px] text-neutral-500">Divalidasi oleh</dt><dd class="mt-1 text-[12px] font-semibold text-neutral-800">{{ $payment->validatedBy?->name ?? 'Belum divalidasi' }}</dd></div>
                 <div><dt class="text-[10px] text-neutral-500">Waktu validasi</dt><dd class="mt-1 text-[12px] font-semibold text-neutral-800">{{ $payment->validated_at?->format('d M Y H:i') ?? '—' }}</dd></div>
                 <div><dt class="text-[10px] text-neutral-500">Status Payment</dt><dd class="mt-1 text-[12px] font-semibold text-neutral-800">{{ $paymentStatus }}</dd></div>
+                @if($paymentStatus === 'Rejected')
+                    <div><dt class="text-[10px] text-neutral-500">Ditolak oleh</dt><dd class="mt-1 text-[12px] font-semibold text-neutral-800">{{ $payment->rejectedBy?->name ?? '—' }}</dd></div>
+                    <div><dt class="text-[10px] text-neutral-500">Waktu penolakan</dt><dd class="mt-1 text-[12px] font-semibold text-neutral-800">{{ $payment->rejected_at?->format('d M Y H:i') ?? '—' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-[10px] text-neutral-500">Alasan penolakan</dt><dd class="mt-1 text-[12px] leading-relaxed text-neutral-700">{{ $payment->rejection_reason ?: '—' }}</dd></div>
+                @endif
+                @if($paymentStatus === 'Pending Validation')
+                    @can('reject', $payment)
+                        <form method="POST" action="{{ route('payments.reject', $payment) }}" class="sm:col-span-2 space-y-2">
+                            @csrf
+                            <label for="reject-reason" class="text-[10px] font-bold text-neutral-600">Tolak pembayaran</label>
+                            <textarea id="reject-reason" name="reason" required maxlength="1000" rows="2" class="w-full rounded-lg border border-neutral-200 px-3 py-2 text-[12px]" placeholder="Alasan penolakan wajib diisi"></textarea>
+                            <button class="rounded-lg bg-error-500 px-3 py-2 text-[11px] font-bold text-white">Tolak</button>
+                        </form>
+                    @endcan
+                @endif
             </dl>
         </section>
     </div>

@@ -92,9 +92,9 @@ class SalesOrder extends Model
     {
         $ordered = BigDecimal::zero();
         $delivered = BigDecimal::zero();
-        foreach ($this->items->filter(fn (SalesOrderItem $i) => $i->isPhysical()) as $item) {
-            $ordered = $ordered->plus((string) $item->getRawOriginal('quantity_ordered'));
-            $delivered = $delivered->plus((string) $item->getRawOriginal('quantity_delivered'));
+        foreach ($this->items->filter(fn (SalesOrderItem $i) => $i->countsTowardDelivery()) as $item) {
+            $ordered = $ordered->plus((string) ($item->getRawOriginal('quantity_ordered') ?: '0'));
+            $delivered = $delivered->plus((string) ($item->getRawOriginal('quantity_delivered') ?: '0'));
         }
 
         return ['ordered' => (string) $ordered->toScale(3), 'delivered' => (string) $delivered->toScale(3)];

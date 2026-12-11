@@ -140,6 +140,7 @@
                         'label' => 'Master Data',
                         'icon' => 'i-database',
                         'permission' => 'master_data.read',
+                        'access' => 'master-data',
                         'route' => 'master-data.index',
                         'active' => ['master-data.*'],
                     ],
@@ -193,7 +194,9 @@
         @foreach ($navigationGroups as $group)
             @php
                 $visibleItems = collect($group['items'])->filter(
-                    fn($item) => auth()->user()?->can($item['permission']),
+                    fn ($item) => ($item['access'] ?? null) === 'master-data'
+                        ? \App\Support\MasterDataAccess::visible(auth()->user())
+                        : auth()->user()?->can($item['permission']),
                 );
             @endphp
             @if ($visibleItems->isNotEmpty())
@@ -233,15 +236,19 @@
     </nav>
 
     <div class="shrink-0 border-t border-[#f0f1f5] p-[14px]">
-        <div class="flex items-center gap-[10px] rounded-lg p-2">
-            <span
-                class="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-[#e7e9f6] text-[12px] font-extrabold text-[#0d21a1]">{{ strtoupper(collect(explode(' ', trim(auth()->user()->name ?? 'User')))->filter()->take(2)->map(fn($part) => mb_substr($part, 0, 1))->implode('')) }}</span>
-            <span class="min-w-0 flex-1"><span
-                    class="block truncate text-[12px] font-bold text-[#262626]">{{ auth()->user()->name ?? 'Pengguna' }}</span><span
-                    class="mt-[2px] block truncate text-[11px] text-[#737373]">{{ auth()->user()?->roles?->pluck('role_name')->join(', ') ?: 'Pengguna' }}</span></span>
-            <svg class="h-4 w-4 shrink-0 fill-none stroke-current text-[#a1a1a1] [stroke-width:1.7]" aria-hidden="true">
-                <use href="#i-chev"></use>
-            </svg>
-        </div>
+        <details class="group/account">
+            <summary class="flex cursor-pointer list-none items-center gap-[10px] rounded-lg p-2 hover:bg-[#f5f6fb] [&::-webkit-details-marker]:hidden">
+                <span class="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-[#e7e9f6] text-[12px] font-extrabold text-[#0d21a1]">{{ strtoupper(collect(explode(' ', trim(auth()->user()->name ?? 'User')))->filter()->take(2)->map(fn($part) => mb_substr($part, 0, 1))->implode('')) }}</span>
+                <span class="min-w-0 flex-1"><span class="block truncate text-[12px] font-bold text-[#262626]">{{ auth()->user()->name ?? 'Pengguna' }}</span><span class="mt-[2px] block truncate text-[11px] text-[#737373]">{{ auth()->user()?->roles?->pluck('role_name')->join(', ') ?: 'Pengguna' }}</span></span>
+                <svg class="h-4 w-4 shrink-0 fill-none stroke-current text-[#a1a1a1] transition-transform group-open/account:rotate-180 [stroke-width:1.7]" aria-hidden="true"><use href="#i-chev"></use></svg>
+            </summary>
+            <div class="mt-1 overflow-hidden rounded-lg border border-[#e8eaf0] bg-white">
+                <p class="truncate px-3 py-2 text-[10px] text-[#737373]">{{ auth()->user()->email }}</p>
+                <form action="{{ route('logout') }}" method="POST" onsubmit="return window.confirm('Apakah kamu yakin ingin keluar dari aplikasi?')">
+                    @csrf
+                    <button type="submit" class="w-full border-t border-[#f0f1f5] px-3 py-2 text-left text-[12px] font-semibold text-[#b54740] hover:bg-[#fff0ef]">Keluar</button>
+                </form>
+            </div>
+        </details>
     </div>
 </aside>

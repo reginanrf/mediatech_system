@@ -33,6 +33,35 @@ class InvoiceQueryService
         ];
     }
 
+    public function syncStatuses(): void
+    {
+        $paid = DB::table('payment_allocations as pa')
+            ->join('payments as p', 'p.payment_id', '=', 'pa.payment_id')
+            ->where('p.status', 'Validated')
+            ->groupBy('pa.invoice_id')
+            ->select('pa.invoice_id', DB::raw('SUM(pa.allocated_amount) as paid'));
+
+        $rows = DB::table('invoices')
+            ->leftJoinSub($paid, 'paid', 'paid.invoice_id', '=', 'invoices.invoice_id')
+            ->get([
+                'invoices.invoice_id',
+                'invoices.grand_total',
+                'invoices.due_date',
+                'invoices.status',
+                DB::raw('COALESCE(paid.paid, 0) as paid_amount'),
+            ]);
+
+        foreach ($rows as $row) {
+            $next = ResolveInvoiceStatus::determine((float) $row->grand_total, (float) $row->paid_amount, $row->due_date)->value;
+            if ($next !== $row->status) {
+                DB::table('invoices')->where('invoice_id', $row->invoice_id)->update([
+                    'status' => $next,
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+    }
+
     public function paginate(array $filters): LengthAwarePaginator
     {
         $filters = $this->normalizedFilters($filters);
@@ -154,6 +183,7 @@ class InvoiceQueryService
                     'soi.product_code_snapshot',
                     'soi.product_name_snapshot',
                     'soi.unit_snapshot',
+                    'soi.item_kind_snapshot',
                     'soi.quantity_ordered',
                     'soi.quantity_delivered',
                     'soi.unit_price',
@@ -168,6 +198,7 @@ class InvoiceQueryService
 
                     return [
                         'so_item_id' => (int) $item->so_item_id,
+                        'item_kind' => $item->item_kind_snapshot,
                         'product_code' => $item->product_code_snapshot,
                         'product_name' => $item->product_name_snapshot,
                         'unit' => $item->unit_snapshot,
@@ -192,6 +223,7 @@ class InvoiceQueryService
                 'sales_order_id' => (int) $order->sales_order_id,
                 'so_number' => $order->so_number,
                 'mode' => $prior->first()?->invoice_type,
+                'requires_term' => $items->contains(fn (array $item) => strcasecmp((string) ($item['item_kind'] ?? ''), 'Jasa') === 0),
                 'percent_billed' => $prior->sum('installment_percent'),
                 'billed' => $prior->sum('grand_total'),
                 'billed_components' => collect(['subtotal', 'tax_amount', 'discount_amount', 'other_charges'])->mapWithKeys(fn ($field) => [$field => $prior->sum($field)]),

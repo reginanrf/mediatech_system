@@ -14,7 +14,7 @@
             <p class="mt-1.5 max-w-3xl text-xs leading-relaxed text-neutral-500">Pesanan dari quotation yang disetujui. Produk tersimpan sebagai snapshot; penyerahan barang dibuat melalui Delivery Note yang bersumber dari Supplier PO dan Penerimaan Barang.</p>
         </div>
         @can('quotations.read')
-            <a href="{{ route('quotations.index') }}" class="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">Lihat quotation</a>
+            <a href="{{ route('quotations.index') }}" class="inline-flex w-full items-center justify-center rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 sm:w-auto">Lihat quotation</a>
         @endcan
     </div>
 
@@ -30,8 +30,12 @@
                         <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
                     @endforeach
                 </select>
-                <button type="submit" class="rounded-lg bg-neutral-800 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700">Filter</button>
+                <button type="submit" class="inline-flex w-full items-center justify-center rounded-lg bg-[#0d21a1] px-4 py-2 text-sm font-semibold text-white hover:bg-[#091772] sm:w-auto">Filter</button>
             </form>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <a href="{{ route('sales-orders.export.csv', request()->only('search', 'status')) }}" class="inline-flex w-full items-center justify-center rounded-lg border border-neutral-200 bg-white px-4 py-2 text-center text-sm font-semibold text-neutral-700 hover:bg-neutral-50 sm:w-auto">Ekspor Excel/CSV</a>
+                <a href="{{ route('sales-orders.export.pdf', request()->only('search', 'status')) }}" target="_blank" rel="noopener" class="inline-flex w-full items-center justify-center rounded-lg border border-neutral-200 bg-white px-4 py-2 text-center text-sm font-semibold text-neutral-700 hover:bg-neutral-50 sm:w-auto">Cetak / Simpan PDF</a>
+            </div>
         </div>
 
         <div class="flex items-center justify-between px-4 py-2 text-xs text-neutral-500">
@@ -40,7 +44,7 @@
         </div>
 
         <div data-so-results>
-            @include('sales.sales-orders._results', ['orders' => $orders, 'cancelable' => $cancelable])
+            @include('sales.sales-orders._results', ['orders' => $orders, 'cancelable' => $cancelable, 'cancelHints' => $cancelHints])
         </div>
     </section>
 

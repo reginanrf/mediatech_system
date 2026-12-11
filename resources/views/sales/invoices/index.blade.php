@@ -13,7 +13,7 @@
         </div>
         @can('invoices.create')
             <a href="{{ route('invoices.create') }}"
-                class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-500 px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-primary-700">
+                class="ui-create-action inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary-500 px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-primary-700">
                 <svg class="h-4 w-4 fill-none stroke-current" aria-hidden="true"><use href="#i-plus"></use></svg>
                 Buat invoice
             </a>

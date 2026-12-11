@@ -17,6 +17,7 @@ use App\Support\ReportCsv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -50,7 +51,7 @@ class PettyCashController extends Controller
 
     public function create(): View
     {
-        $bankAccounts = BankAccount::active()->orderBy('account_code')->get();
+        $bankAccounts = BankAccount::active()->notDeleted()->orderBy('account_code')->get();
 
         return view('finance.petty-cash.create', [
             'bankAccounts' => $bankAccounts,
@@ -104,6 +105,17 @@ class PettyCashController extends Controller
         return view('finance.petty-cash.show', [
             'tx' => $tx,
         ]);
+    }
+
+    public function proof(string $id)
+    {
+        $tx = PettyCashTransaction::notDeleted()->findOrFail($id);
+        $path = (string) $tx->proof_file_path;
+        abort_unless($path !== '' && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, basename($path), [
+            'X-Content-Type-Options' => 'nosniff',
+        ], 'inline');
     }
 
     public function edit(string $id): View
@@ -184,8 +196,8 @@ class PettyCashController extends Controller
     public function restore(Request $request, string $id): RedirectResponse
     {
         DB::transaction(function () use ($id, $request) {
-            $tx = PettyCashTransaction::deleted()->lockForUpdate()->findOrFail($id);
-            if ($tx->deleted_at->addDays($this->retention('PETTY_CASH_RESTORE'))->isPast()) {
+            $tx = PettyCashTransaction::query()->deleted()->lockForUpdate()->findOrFail($id);
+            if ($tx->deleted_at === null || $tx->deleted_at->copy()->addDays($this->retention('PETTY_CASH_RESTORE'))->isPast()) {
                 throw ValidationException::withMessages(['status' => 'Masa pemulihan sudah berakhir.']);
             }
             $tx->update(['deleted_at' => null, 'deleted_by' => null, 'deletion_reason' => null]);
@@ -200,9 +212,15 @@ class PettyCashController extends Controller
     {
         $reason = $request->validate(['reason' => ['required', 'string', 'max:1000']])['reason'];
         DB::transaction(function () use ($id, $request, $reason) {
-            $tx = PettyCashTransaction::deleted()->lockForUpdate()->findOrFail($id);
-            if ($tx->status !== PettyCashStatus::DRAFT || $tx->deleted_at->addDays($this->retention('PETTY_CASH_PERMANENT_DELETE'))->isFuture()) {
+            $tx = PettyCashTransaction::query()->deleted()->lockForUpdate()->findOrFail($id);
+            $status = $tx->status instanceof PettyCashStatus ? $tx->status : PettyCashStatus::tryFrom((string) $tx->status);
+            $retentionPassed = $tx->deleted_at !== null
+                && $tx->deleted_at->copy()->addDays($this->retention('PETTY_CASH_PERMANENT_DELETE'))->isPast();
+            if ($status !== PettyCashStatus::DRAFT || ! $retentionPassed) {
                 throw ValidationException::withMessages(['status' => 'Hanya draft yang melewati masa penyimpanan dapat dihapus permanen.']);
+            }
+            if (CashTransaction::query()->where('petty_cash_id', $tx->getKey())->exists()) {
+                throw ValidationException::withMessages(['status' => 'Transaksi masih tercatat di cash flow dan tidak dapat dihapus permanen.']);
             }
             app(AuditLogService::class)->record($request->user(), 'DELETE', 'PETTY_CASH', $id, 'Draft dihapus permanen.', $tx->toArray(), [], $reason);
             $tx->delete();

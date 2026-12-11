@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Finance;
 
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Finance\RejectPaymentRequest;
 use App\Http\Requests\Finance\StorePaymentRequest;
 use App\Http\Requests\Finance\ValidatePaymentRequest;
 use App\Models\Finance\Payment;
 use App\Models\Finance\PaymentAttachment;
 use App\Services\Finance\PaymentQueryService;
 use App\Services\Finance\RecordPaymentService;
+use App\Services\Finance\RejectPaymentService;
 use App\Services\Finance\ValidatePaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -47,10 +49,13 @@ class PaymentController extends Controller
     public function store(StorePaymentRequest $request, RecordPaymentService $service)
     {
         $payment = $service->handle($request->validated(), $request->user());
+        $message = $payment->wasRecentlyCreated
+            ? $payment->payment_number.' berhasil dicatat dan menunggu validasi.'
+            : $payment->payment_number.' sudah tercatat dengan invoice, rekening, referensi, dan nominal yang sama. Pengiriman ulang tidak membuat pembayaran baru.';
 
         return redirect()
             ->route('payments.show', $payment)
-            ->with('success', $payment->payment_number.' berhasil dicatat dan menunggu validasi.');
+            ->with('success', $message);
     }
 
     public function show(Payment $payment): View
@@ -61,6 +66,7 @@ class PaymentController extends Controller
             'bankAccount',
             'recordedBy',
             'validatedBy',
+            'rejectedBy',
             'attachments.uploadedBy',
             'allocations.invoice',
         ]);
@@ -80,6 +86,15 @@ class PaymentController extends Controller
         return redirect()
             ->route('payments.index')
             ->with('success', $validatedPayment->payment_number.' berhasil divalidasi. Cash In telah dicatat otomatis.');
+    }
+
+    public function reject(RejectPaymentRequest $request, Payment $payment, RejectPaymentService $service)
+    {
+        $rejected = $service->handle($payment, $request->user(), $request->validated('reason'));
+
+        return redirect()
+            ->route('payments.index')
+            ->with('success', $rejected->payment_number.' ditolak. Sisa tagihan tidak berkurang dan Cash In tidak dicatat.');
     }
 
     public function showAttachment(Payment $payment, PaymentAttachment $attachment)

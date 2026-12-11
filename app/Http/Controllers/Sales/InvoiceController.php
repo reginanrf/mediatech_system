@@ -27,6 +27,7 @@ class InvoiceController extends Controller
         $this->authorize('viewAny', Invoice::class);
 
         $filters = $request->only(['search', 'status', 'per_page']);
+        $this->invoices->syncStatuses();
 
         return view('sales.invoices.index', [
             'invoices' => $this->invoices->paginate($filters),
@@ -57,6 +58,8 @@ class InvoiceController extends Controller
     {
         $this->authorize('view', $invoice);
 
+        $this->invoices->syncStatuses();
+        $invoice->refresh();
         $invoice->load(['salesOrder', 'createdBy', 'items']);
         $paidAmount = $this->invoices->paidAmount($invoice->invoice_id);
 

@@ -6,8 +6,7 @@
     <div class="mb-5">
         <a href="{{ route('admin.roles.index') }}" class="text-[11px] font-bold text-[#0d21a1] hover:underline">← Kembali ke
             Manajemen Role</a>
-        <h1 class="mt-3 text-[23px] font-extrabold tracking-tight text-[#171717]">Pengaturan role: {{ $role->role_name }}
-        </h1>
+        <h1 class="ui-page-title mt-3">Pengaturan role: {{ $role->role_name }}</h1>
         <p class="mt-1 text-[12px] text-[#737373]">Perubahan permission berlaku pada pemeriksaan akses berikutnya.</p>
     </div>
     <form method="POST" action="{{ route('admin.roles.update', $role->role_id) }}">@csrf @method('PUT')

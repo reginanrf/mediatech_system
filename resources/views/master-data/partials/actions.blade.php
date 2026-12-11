@@ -6,28 +6,17 @@
             ? $record->bank_name . ' ' . $record->account_number
             : $record->{$tab['name_column']};
         $dialogId = 'master-dialog-' . $tab['key'] . '-' . $recordKey;
-        $iconButton = 'grid h-8 w-8 place-items-center rounded-lg border border-transparent transition';
-        $icon = 'h-4 w-4 fill-none stroke-current [stroke-width:1.7] [stroke-linecap:round] [stroke-linejoin:round]';
     @endphp
     <td class="border-b border-[#f0f1f5] px-4 py-[10px]">
-        <div class="flex items-center gap-1">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             @if ($canUpdate)
-                <a href="{{ route("master-data.{$tab['key']}.edit", $recordKey) }}" title="Ubah"
-                    aria-label="Ubah {{ $recordName }}"
-                    class="{{ $iconButton }} text-neutral-600 hover:border-primary-50 hover:bg-[#f5f6fb] hover:text-primary-500"><svg
-                        class="{{ $icon }}" aria-hidden="true">
-                        <use href="#i-edit"></use>
-                    </svg></a>
+                <a href="{{ route("master-data.{$tab['key']}.edit", $recordKey) }}"
+                    class="font-semibold text-primary-600 hover:underline">Ubah</a>
             @endif
 
             @if ($isProducts && $canUpdate)
                 <button type="button" data-open-dialog="{{ $dialogId }}"
-                    title="{{ $record->is_active ? 'Nonaktifkan' : 'Aktifkan' }}"
-                    aria-label="{{ $record->is_active ? 'Nonaktifkan' : 'Aktifkan' }} {{ $recordName }}"
-                    class="{{ $iconButton }} text-neutral-600 hover:border-primary-50 hover:bg-[#f5f6fb] hover:text-primary-500"><svg
-                        class="{{ $icon }}" aria-hidden="true">
-                        <use href="#{{ $record->is_active ? 'i-power' : 'i-check' }}"></use>
-                    </svg></button>
+                    class="font-semibold text-primary-600 hover:underline">{{ $record->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                 <dialog id="{{ $dialogId }}"
                     class="m-auto w-[min(92vw,420px)] rounded-xl border border-[#e8eaf0] bg-white p-0 shadow-xl backdrop:bg-[#111827]/40">
                     <form method="POST" action="{{ route('master-data.products.status', $recordKey) }}" class="p-5">
@@ -50,12 +39,8 @@
             @endif
 
             @if (!$isProducts && $canDelete)
-                <button type="button" data-open-dialog="{{ $dialogId }}" title="Hapus"
-                    aria-label="Hapus {{ $recordName }}"
-                    class="{{ $iconButton }} text-[#b54740] hover:border-[#f2c8c5] hover:bg-error-50"><svg
-                        class="{{ $icon }}" aria-hidden="true">
-                        <use href="#i-trash"></use>
-                    </svg></button>
+                <button type="button" data-open-dialog="{{ $dialogId }}"
+                    class="font-semibold text-[#b54740] hover:underline">Hapus</button>
                 <dialog id="{{ $dialogId }}"
                     class="m-auto w-[min(92vw,420px)] rounded-xl border border-[#e8eaf0] bg-white p-0 shadow-xl backdrop:bg-[#111827]/40">
                     <form method="POST" action="{{ route("master-data.{$tab['key']}.destroy", $recordKey) }}"

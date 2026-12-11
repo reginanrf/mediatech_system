@@ -54,6 +54,16 @@ class CashTransaction extends Model
         return $this->belongsTo(User::class, 'recorded_by', 'user_id');
     }
 
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class, 'payment_id', 'payment_id');
+    }
+
+    public function pettyCash(): BelongsTo
+    {
+        return $this->belongsTo(PettyCashTransaction::class, 'petty_cash_id', 'petty_cash_id');
+    }
+
     public function scopePosted(Builder $query): Builder
     {
         return $query->where('status', CashTransactionStatus::POSTED->value);

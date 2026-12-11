@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\MasterData\MasterDataService;
+use App\Support\MasterDataAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,7 @@ abstract class MasterDataController extends Controller
 
     protected function indexView(Request $request, Builder $query, array $searchColumns): View
     {
+        abort_unless(MasterDataAccess::can($request->user(), $this->tab()), 403);
         $perPage = (int) $request->query('per_page', 10);
         $perPage = in_array($perPage, self::PER_PAGE_OPTIONS, true) ? $perPage : 10;
         $search = trim((string) $request->query('search', ''));
@@ -38,9 +40,14 @@ abstract class MasterDataController extends Controller
             });
         }
 
+        $allowed = MasterDataAccess::allowed($request->user());
+
         return view('master-data.index', [
             'tab' => $this->masterData->definition($this->tab()),
-            'tabs' => $this->masterData->tabs(),
+            'tabs' => collect($this->masterData->tabs())
+                ->filter(fn (array $tab) => $allowed === null || in_array($tab['key'], $allowed, true))
+                ->values()
+                ->all(),
             'records' => $query->paginate($perPage)->withQueryString(),
             'perPage' => $perPage,
             'perPageOptions' => self::PER_PAGE_OPTIONS,
@@ -49,6 +56,7 @@ abstract class MasterDataController extends Controller
 
     protected function formView(Model $record, array $extra = []): View
     {
+        abort_unless(MasterDataAccess::can(request()->user(), $this->tab()), 403);
         abort_if($record->exists && $record->deleted_at !== null, 404);
 
         $tab = $this->masterData->definition($this->tab());
@@ -63,6 +71,7 @@ abstract class MasterDataController extends Controller
 
     protected function storeRecord(Request $request, array $data): RedirectResponse
     {
+        abort_unless(MasterDataAccess::can($request->user(), $this->tab()), 403);
         $record = $this->masterData->create($this->tab(), $data, $request->user());
 
         return $this->backToIndex($this->displayName($record).' berhasil ditambahkan.');
@@ -70,6 +79,7 @@ abstract class MasterDataController extends Controller
 
     protected function updateRecord(Request $request, Model $record, array $data): RedirectResponse
     {
+        abort_unless(MasterDataAccess::can($request->user(), $this->tab()), 403);
         $this->masterData->update($this->tab(), $record, $data, $request->user());
 
         return $this->backToIndex($this->displayName($record).' berhasil diperbarui.');
@@ -77,6 +87,7 @@ abstract class MasterDataController extends Controller
 
     protected function destroyRecord(Request $request, Model $record): RedirectResponse
     {
+        abort_unless(MasterDataAccess::can($request->user(), $this->tab()), 403);
         $validated = $request->validate([
             'deletion_reason' => ['required', 'string', 'min:5', 'max:500'],
         ], [], ['deletion_reason' => 'alasan penghapusan']);

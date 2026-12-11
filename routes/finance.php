@@ -29,6 +29,11 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->middleware('permission:payments.approve')
             ->name('validate');
 
+        Route::post('/{payment}/reject', [PaymentController::class, 'reject'])
+            ->whereNumber('payment')
+            ->middleware('permission:payments.approve')
+            ->name('reject');
+
         Route::get('/{payment}/attachments/{attachment}', [PaymentController::class, 'showAttachment'])
             ->whereNumber('payment')
             ->whereNumber('attachment')
@@ -75,6 +80,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/export', [PettyCashController::class, 'export'])
             ->middleware(['permission:petty_cash.read', 'permission:petty_cash.export'])
             ->name('export');
+
+        Route::get('/{id}/proof', [PettyCashController::class, 'proof'])
+            ->middleware('permission:petty_cash.read')
+            ->name('proof');
 
         Route::get('/{id}', [PettyCashController::class, 'show'])
             ->middleware('permission:petty_cash.read')

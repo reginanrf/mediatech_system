@@ -15,12 +15,12 @@
         <div class="rounded-xl border border-neutral-200 bg-white p-[18px] shadow-[0_1px_2px_rgba(20,27,55,0.02)]">
             <div class="text-[11px] font-semibold text-neutral-500">Cash in tervalidasi</div>
             <div class="mt-3 text-[31px] font-semibold tracking-[-0.7px] text-success-500">{{ number_format($summary['cash_in'], 2, ',', '.') }}</div>
-            <div class="mt-1 text-[10px] text-neutral-500">Bulan ini</div>
+            <div class="mt-1 text-[10px] text-neutral-500">{{ $summary['period_label'] ?? 'Semua periode' }}</div>
         </div>
         <div class="rounded-xl border border-neutral-200 bg-white p-[18px] shadow-[0_1px_2px_rgba(20,27,55,0.02)]">
             <div class="text-[11px] font-semibold text-neutral-500">Cash out</div>
             <div class="mt-3 text-[31px] font-semibold tracking-[-0.7px] text-neutral-700">{{ number_format($summary['cash_out'], 2, ',', '.') }}</div>
-            <div class="mt-1 text-[10px] text-neutral-500">Bulan ini</div>
+            <div class="mt-1 text-[10px] text-neutral-500">{{ $summary['period_label'] ?? 'Semua periode' }}</div>
         </div>
         <div class="rounded-xl border border-neutral-200 bg-white p-[18px] shadow-[0_1px_2px_rgba(20,27,55,0.02)]">
             <div class="text-[11px] font-semibold text-neutral-500">Net cash flow</div>
@@ -111,7 +111,8 @@
                             </td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] text-neutral-600 max-w-[180px] truncate">{{ $tx->category }}</td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] text-neutral-600 max-w-[200px] truncate" title="{{ $tx->description }}">{{ $tx->description }}</td>
-                            <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] font-sans {{ $tx->amount > 0 ? 'text-success-500' : 'text-neutral-700' }}">{{ $tx->amount > 0 ? '+' : '−' }} {{ number_format(abs((float) $tx->amount), 2, ',', '.') }}</td>
+                            @php $outflow = \App\Support\MoneyDisplay::isOutflow($type); @endphp
+                            <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] font-sans {{ $outflow ? 'text-error-500' : 'text-success-500' }}">{{ \App\Support\MoneyDisplay::signed($tx->amount, $outflow) }}</td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px]">
                                 @php
                                     $status = $tx->status?->value ?? $tx->status ?? '';

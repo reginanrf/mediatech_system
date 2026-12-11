@@ -11,7 +11,7 @@
             <h1 class="ui-page-title">Petty Cash</h1>
             @can('petty_cash.create')
                 <a href="{{ route('petty-cash.create') }}"
-                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0d21a1] px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-[#091772]"><svg
+                    class="ui-create-action inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0d21a1] px-[14px] py-[10px] text-[12px] font-bold text-white transition hover:bg-[#091772]"><svg
                         class="h-4 w-4 fill-none stroke-current" aria-hidden="true">
                         <use href="#i-plus"></use>
                     </svg>Catat transaksi</a>
@@ -24,12 +24,12 @@
         <div class="rounded-xl border border-neutral-200 bg-white p-[18px] shadow-[0_1px_2px_rgba(20,27,55,0.02)]">
             <div class="text-[11px] font-semibold text-neutral-500">Total pemasukan manual</div>
             <div class="mt-3 text-[31px] font-semibold tracking-[-0.7px] text-success-500">{{ number_format($summary['pemasukan'] ?? 0, 2, ',', '.') }}</div>
-            <div class="mt-1 text-[10px] text-neutral-500">Bulan ini</div>
+            <div class="mt-1 text-[10px] text-neutral-500">{{ $summary['period_label'] ?? 'Semua periode' }}</div>
         </div>
         <div class="rounded-xl border border-neutral-200 bg-white p-[18px] shadow-[0_1px_2px_rgba(20,27,55,0.02)]">
             <div class="text-[11px] font-semibold text-neutral-500">Total pengeluaran manual</div>
             <div class="mt-3 text-[31px] font-semibold tracking-[-0.7px] text-neutral-700">{{ number_format($summary['pengeluaran'] ?? 0, 2, ',', '.') }}</div>
-            <div class="mt-1 text-[10px] text-neutral-500">Bulan ini</div>
+            <div class="mt-1 text-[10px] text-neutral-500">{{ $summary['period_label'] ?? 'Semua periode' }}</div>
         </div>
         <div class="rounded-xl border border-neutral-200 bg-white p-[18px] shadow-[0_1px_2px_rgba(20,27,55,0.02)]">
             <div class="text-[11px] font-semibold text-neutral-500">Saldo bersih petty cash</div>
@@ -116,13 +116,11 @@
                             </td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] text-neutral-600 max-w-[180px] truncate">{{ $tx->category }}</td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] text-neutral-600 max-w-[200px] truncate" title="{{ $tx->description }}">{{ $tx->description }}</td>
-                            <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] font-sans {{ $tx->amount > 0 ? 'text-success-500' : 'text-neutral-700' }}">{{ $tx->amount > 0 ? '+' : '−' }} {{ number_format(abs((float) $tx->amount), 2, ',', '.') }}</td>
+                            @php $outflow = \App\Support\MoneyDisplay::isOutflow($type); @endphp
+                            <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] font-sans {{ $outflow ? 'text-error-500' : 'text-success-500' }}">{{ \App\Support\MoneyDisplay::signed($tx->amount, $outflow) }}</td>
                             <td class="border-b border-neutral-100 px-4 py-[13px] text-[12px] text-neutral-600">
                                 @if ($tx->proof_file_path)
-                                    <span class="inline-flex items-center gap-1 text-[10px] text-primary-500">
-                                        <svg class="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2.5"></path></svg>
-                                        <span class="text-[10px]">Bukti</span>
-                                    </span>
+                                    <a href="{{ route('petty-cash.proof', $tx->petty_cash_id) }}" target="_blank" rel="noopener" class="text-[11px] font-semibold text-primary-500 hover:underline">Lihat bukti</a>
                                 @else
                                     <span class="text-neutral-400 text-[11px]">—</span>
                                 @endif
