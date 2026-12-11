@@ -186,6 +186,18 @@
                     ],
                 ],
             ],
+            [
+                'label' => 'Bantuan',
+                'items' => [
+                    [
+                        'label' => 'Panduan',
+                        'icon' => 'i-guide',
+                        'access' => 'anyone',
+                        'route' => 'guide.index',
+                        'active' => ['guide.index'],
+                    ],
+                ],
+            ],
         ];
     @endphp
 
@@ -194,9 +206,11 @@
         @foreach ($navigationGroups as $group)
             @php
                 $visibleItems = collect($group['items'])->filter(
-                    fn ($item) => ($item['access'] ?? null) === 'master-data'
-                        ? \App\Support\MasterDataAccess::visible(auth()->user())
-                        : auth()->user()?->can($item['permission']),
+                    fn ($item) => match ($item['access'] ?? null) {
+                        'master-data' => \App\Support\MasterDataAccess::visible(auth()->user()),
+                        'anyone' => auth()->check(),
+                        default => auth()->user()?->can($item['permission']),
+                    },
                 );
             @endphp
             @if ($visibleItems->isNotEmpty())
@@ -251,4 +265,15 @@
             </div>
         </details>
     </div>
+    <script>
+        (() => {
+            const current = document.querySelector('#sidebar [aria-current="page"]');
+            const nav = current?.closest('nav');
+            if (!current || !nav) return;
+            const top = current.offsetTop;
+            const bottom = top + current.offsetHeight;
+            if (top < nav.scrollTop) nav.scrollTop = top;
+            else if (bottom > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom - nav.clientHeight;
+        })();
+    </script>
 </aside>

@@ -34,7 +34,7 @@ class PrototypeIntegrationTest extends TestCase
         foreach (['dashboard', 'quotations.index', 'customer-pos.index', 'sales-orders.index', 'invoices.index',
             'payments.index', 'cash-flow.index', 'petty-cash.index', 'profit.index', 'commissions.index',
             'supplier-pos.index', 'goods-receipts.index', 'inventory.index', 'delivery-notes.index', 'master-data.index',
-            'admin.users.index', 'admin.roles.index', 'app-settings.index', 'cms.pages.index', 'admin.audit-logs.index'] as $name) {
+            'admin.users.index', 'admin.roles.index', 'app-settings.index', 'cms.pages.index', 'admin.audit-logs.index', 'guide.index'] as $name) {
             $response = $this->followingRedirects()->get(route($name));
             $this->assertSame(200, $response->getStatusCode(), $name);
             $response->assertSee('aria-label="Menu aplikasi"', false);

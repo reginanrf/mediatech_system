@@ -8,6 +8,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/search', WorkspaceSearchController::class)->name('workspace.search');
     Route::get('/dashboard', DashboardController::class)
         ->middleware('permission:dashboard.read')->name('dashboard');
+    Route::view('/panduan', 'guide.index')->name('guide.index');
 
     require __DIR__.'/cms.php';
     require __DIR__.'/admin.php';

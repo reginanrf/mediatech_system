@@ -89,6 +89,11 @@
                     <path d="M3 17 9 11l4 4 8-9"></path>
                     <path d="M15 6h6v6"></path>
                 </symbol>
+                <symbol id="i-guide" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M9.5 9a2.5 2.5 0 0 1 4.2 1.8c0 1.2-1.2 1.7-1.7 2.2-.3.3-.5.7-.5 1.2V15"></path>
+                    <path d="M12 18h.01"></path>
+                </symbol>
                 <symbol id="i-chev" viewBox="0 0 24 24">
                     <path d="m6 9 6 6 6-6"></path>
                 </symbol>
