@@ -120,7 +120,7 @@
     $partnerLogos = $cms['partners']['logos'] ?? [];
 
     // Kelas mengikuti HTML acuan company profile.
-    $btnPrimary = 'public-action inline-block rounded-xl bg-secondary-500 px-6 py-3 font-heading text-[15px] font-semibold text-neutral-900 hover:bg-secondary-300';
+    $btnPrimary = 'public-action inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-[12px] bg-secondary-500 px-6 py-3 font-heading text-[15px] font-semibold text-neutral-900 transition hover:bg-secondary-300';
     $btnOutline = 'public-action inline-block rounded-xl bg-white px-6 py-3 font-heading text-[15px] font-semibold text-primary-500 ring-2 ring-inset ring-primary-500 hover:bg-primary-50';
     $h2   = 'font-heading text-3xl font-semibold leading-tight text-primary-500 md:text-4xl lg:text-5xl';
     $lead = 'max-w-[58ch] text-base text-neutral-600 md:text-lg';

@@ -54,7 +54,10 @@
                 <a href="#partner" class="hover:text-primary-500">Partner</a>
                 <a href="#testimoni" class="hover:text-primary-500">Testimoni</a>
             </nav>
-            <a href="#kontak" class="inline-block rounded-xl bg-secondary-500 px-6 py-3 font-heading text-[15px] font-semibold text-neutral-900 transition hover:bg-secondary-300">Hubungi kami</a>
+            <a href="#kontak"
+            class="inline-flex w-fit shrink-0 items-center justify-center whitespace-nowrap rounded-[12px] bg-secondary-500 px-6 py-3 font-heading text-[15px] font-semibold text-neutral-900 transition hover:bg-secondary-300">
+                Hubungi kami
+            </a>
         </div>
     </header>
 
