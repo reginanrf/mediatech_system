@@ -162,6 +162,16 @@ class CmsContentService
             ->values();
     }
 
+    /** Form mengirim string, sedangkan JSON juga dapat memuat bilangan bulat. */
+    public static function rating(mixed $value): ?int
+    {
+        if ((! is_int($value) && ! is_string($value)) || ! preg_match('/^[1-5]$/D', (string) $value)) {
+            return null;
+        }
+
+        return (int) $value;
+    }
+
     public static function telephoneLink(string $phone): string
     {
         $number = preg_replace('/[\s().-]+/', '', $phone);
@@ -328,7 +338,7 @@ class CmsContentService
                             'value' => $item->item_value ?? '',
                             'label' => $item->subtitle ?? '',
                             'icon' => $item->meta ?? '',
-                            'rating' => '5',
+                            'rating' => '',
                         ];
                     }
                     if (array_key_exists('img', $payload) && is_numeric($payload['img'])) {

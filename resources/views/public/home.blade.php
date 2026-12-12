@@ -20,7 +20,11 @@
     // Section punya konten dari CMS? (logo partner & daftar partner bukan "konten halaman")
     $hasContent = fn (string $key) => collect($cms[$key] ?? [])->except(['logos', 'partners'])->isNotEmpty();
 
-    // Teks: nilai CMS bila terisi, jika tidak teks bawaan.
+    // Nilai kosong yang disimpan untuk teks opsional sengaja menyembunyikan teks tersebut.
+    $optionalText = static fn (string $key, string $field, string $default) =>
+        trim((string) ($cms[$key][$field] ?? $default));
+
+    // Judul dan label tetap memiliki nilai bawaan agar navigasi dapat dibaca.
     $t = function (string $key, string $field, string $default = '') use ($cms) {
         $value = data_get($cms, "$key.$field");
 
@@ -116,6 +120,7 @@
     )), 0, 4);
     $heroCta   = $href($t('home', 'ctaLink', '#kontak'));
     $heroCta2  = $href($t('home', 'cta2Link', '#produk'));
+    $bannerSub = $optionalText('home', 'ctaSub', 'Ceritakan kebutuhan Anda, tim kami siap menyiapkan penawaran.');
     $bannerCta = $href($t('home', 'ctaBtnLink', '#kontak'));
     $partnerLogos = $cms['partners']['logos'] ?? [];
 
@@ -597,9 +602,9 @@
         @php
             $aboutImg = $imgUrl('about', 'img');
             $aboutBody = $paragraphs($t('about', 'body', 'PT Meditech Cipta Inovasi didirikan pada 2 Juni 2025 sebagai perusahaan yang bergerak di bidang jasa konstruksi dan instalasi, serta perdagangan perlengkapan alat kesehatan, elektrikal, elektronik, mesin kantor, komputer, dan lainnya.'));
-            $aboutBody2 = $paragraphs($t('about', 'body2', 'Kami berkomitmen memberikan pelayanan terbaik, dengan ketepatan waktu dan kerja sama untuk melayani semua kebutuhan pelanggan.'));
+            $aboutBody2 = $paragraphs($optionalText('about', 'body2', 'Kami berkomitmen memberikan pelayanan terbaik, dengan ketepatan waktu dan kerja sama untuk melayani semua kebutuhan pelanggan.'));
             $aboutParas = array_merge($aboutBody, $aboutBody2);
-            $aboutQuote = $t('about', 'quote', 'Great things are never done by one person. They’re done by a team.');
+            $aboutQuote = $optionalText('about', 'quote', 'Great things are never done by one person. They’re done by a team.');
             // Kartu angka menumpuk ke section ini, jadi butuh ruang atas lebih besar.
             $aboutPad = ($show('home') && count($stats)) ? 'pb-[88px] pt-36' : 'py-[88px]';
         @endphp
@@ -654,10 +659,10 @@
     @if($show('products'))
         @php
             $services   = $list('products', 'services', $dServices);
-            $serviceTag = $t('products', 'serviceTag', 'Instalasi jasa');
+            $serviceTag = $optionalText('products', 'serviceTag', 'Instalasi jasa');
             $hardware   = $list('products', 'hardware', $dHardware);
             $mtTitle    = $t('products', 'mtTitle', 'Maintenance');
-            $mtDesc     = $t('products', 'mtDesc', 'Layanan perawatan berkala agar perangkat dan instalasi tetap berfungsi optimal.');
+            $mtDesc     = $optionalText('products', 'mtDesc', 'Layanan perawatan berkala agar perangkat dan instalasi tetap berfungsi optimal.');
         @endphp
         <section id="produk" class="{{ $band() }} py-[88px]">
             <div class="{{ $wrap }}">
@@ -703,7 +708,9 @@
                     <div class="public-card flex h-full flex-col rounded-[20px] border border-neutral-200 bg-primary-50 p-6 sm:p-7">
                         <svg class="mb-3.5 h-12 w-12 flex-none" viewBox="0 0 48 48" fill="none" stroke="#0D21A1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 8a9 9 0 0 0-7 12L9 34l5 5 14-14a9 9 0 0 0 12-7l-6 5-4-1-1-4z"/></svg>
                         <h3 class="font-heading text-2xl font-semibold leading-tight text-primary-500">{{ $mtTitle }}</h3>
-                        <p class="mt-2 max-w-prose text-[15px] leading-relaxed text-neutral-600">{{ $mtDesc }}</p>
+                        @if($mtDesc !== '')
+                            <p class="mt-2 max-w-prose text-[15px] leading-relaxed text-neutral-600">{{ $mtDesc }}</p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -807,13 +814,15 @@
                     </div>
                     <div class="grid gap-5 md:grid-cols-3">
                         @foreach($testimonials as $testimonial)
-                            @php $rating = min(5, max(1, (int) ($testimonial['rating'] ?? 5))); @endphp
+                            @php $rating = CmsContentService::rating($testimonial['rating'] ?? null); @endphp
                             <div class="overflow-hidden rounded-[20px] border border-neutral-200 bg-white p-[26px]">
-                                <svg viewBox="0 0 80 14" width="80" height="14" role="img" aria-label="Rating {{ $rating }} dari 5">
-                                    @for($star = 0; $star < 5; $star++)
-                                        <path transform="translate({{ $star * 16 }},0)" fill="{{ $star < $rating ? '#EEC643' : '#e5e5e5' }}" d="M7 0l2 5 5 .5-4 3.5 1.2 5L7 11 2.8 14 4 9 0 5.5 5 5z"/>
-                                    @endfor
-                                </svg>
+                                @if($rating !== null)
+                                    <svg viewBox="0 0 80 14" width="80" height="14" role="img" aria-label="Rating {{ $rating }} dari 5">
+                                        @for($star = 0; $star < 5; $star++)
+                                            <path transform="translate({{ $star * 16 }},0)" fill="{{ $star < $rating ? '#EEC643' : '#e5e5e5' }}" d="M7 0l2 5 5 .5-4 3.5 1.2 5L7 11 2.8 14 4 9 0 5.5 5 5z"/>
+                                        @endfor
+                                    </svg>
+                                @endif
                                 <p class="mb-4 mt-3 text-[15px] text-neutral-600">“{{ $testimonial['quote'] ?? '' }}”</p>
                                 <b class="font-heading text-sm font-semibold text-primary-500">{{ $testimonial['name'] ?? '' }}</b>
                                 <small class="block text-[13px] text-neutral-600">{{ $testimonial['role'] ?? '' }}</small>
@@ -830,7 +839,9 @@
         <section aria-label="Ajakan" class="bg-primary-500 py-[88px] text-center text-white">
             <div class="{{ $wrap }}" data-public-reveal>
                 <h2 class="mb-3 font-heading text-3xl font-semibold text-white md:text-4xl lg:text-5xl">{{ $t('home', 'ctaTitle', 'Butuh instalasi atau perangkat baru?') }}</h2>
-                <p class="mx-auto mb-7 max-w-[58ch] text-base text-primary-100 md:text-lg">{{ $t('home', 'ctaSub', 'Ceritakan kebutuhan Anda, tim kami siap menyiapkan penawaran.') }}</p>
+                @if($bannerSub !== '')
+                    <p class="mx-auto mb-7 max-w-[58ch] text-base text-primary-100 md:text-lg">{{ $bannerSub }}</p>
+                @endif
                 <a href="{{ $bannerCta }}" class="{{ $btnPrimary }}">{{ $t('home', 'ctaBtnLabel', 'Hubungi kami') }}</a>
             </div>
         </section>

@@ -63,7 +63,8 @@
         $content = [];
         foreach (($record['fields'] ?? []) as $fieldKey => $field) {
             $value = $field->field_value ?? '';
-            if (is_string($value)) {
+            // Hanya daftar lama yang perlu di-decode. Nomor telepon tetap berupa teks.
+            if (is_string($value) && str_starts_with(ltrim($value), '[')) {
                 $decoded = json_decode($value, true);
                 if (json_last_error() === JSON_ERROR_NONE) $value = $decoded;
             }
@@ -101,7 +102,7 @@
                             'value' => $item->item_value ?? '',
                             'label' => $item->subtitle ?? '',
                             'icon' => $item->meta ?? '',
-                            'rating' => '5',
+                            'rating' => '',
                         ];
                     }
                     if (array_key_exists('img', $payload) && is_numeric($payload['img'])) {
@@ -1018,10 +1019,7 @@
         if (field.t === 'image') return mediaField(field,path,value,!!field.compact);
         if (field.t === 'select') return selectField(field,path,value);
         if (field.t === 'rating') {
-            const saved = Number(value);
-            const rating = Number.isInteger(saved) && saved >= 1 && saved <= 5
-                ? saved
-                : (path.startsWith('__modal.') ? 0 : 5);
+            const rating = /^[1-5]$/.test(String(value ?? '')) ? Number(value) : 0;
 
             const stars = [1, 2, 3, 4, 5].map(star => `
                 <label class="cms-rating-choice">

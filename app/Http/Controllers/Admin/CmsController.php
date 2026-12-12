@@ -374,16 +374,8 @@ class CmsController
                 }
 
                 if ($type === 'cms_media') {
-                    // Jangan hapus file yang masih dipakai, termasuk oleh record yang
-                    // sedang berada di sampah. Ini mencegah referensi media menjadi yatim.
-                    foreach (['cms_fields', 'cms_items', 'cms_partners'] as $referenceTable) {
-                        if (
-                            Schema::hasTable($referenceTable)
-                            && Schema::hasColumn($referenceTable, 'media_id')
-                            && DB::table($referenceTable)->where('media_id', $id)->exists()
-                        ) {
-                            abort(409, 'Media masih digunakan oleh data CMS. Hapus atau ganti referensi media terlebih dahulu.');
-                        }
+                    if ($this->isMediaStillUsed($id)) {
+                        abort(409, 'Media masih digunakan oleh konten, Draft, atau item Sampah CMS.');
                     }
 
                     $mediaPath = $record->file_path ?? null;
@@ -460,8 +452,32 @@ class CmsController
 
         if ($status === 'Published') {
             foreach ($definition['fields'] as $key => $rule) {
-                if (! empty($rule['req']) && trim((string) ($content[$key] ?? '')) === '') {
+                if (empty($rule['req'])) {
+                    continue;
+                }
+                $value = $content[$key] ?? null;
+                if (! is_string($value) || trim($value) === '') {
                     return response()->json(['message' => 'Lengkapi “'.$rule['req'].'” sebelum publish.'], 422);
+                }
+            }
+
+            if ($slug === 'kontak') {
+                if (CmsContentService::emailLink(trim($content['email'])) === '') {
+                    return response()->json(['message' => 'Masukkan alamat email kantor yang valid.'], 422);
+                }
+                if (CmsContentService::telephoneLink($content['phone']) === '') {
+                    return response()->json(['message' => 'Masukkan nomor telepon kantor yang valid, misalnya 021-8908-8898.'], 422);
+                }
+            }
+
+            if ($slug === 'testimoni' && array_key_exists('items', $content)) {
+                if (! is_array($content['items'])) {
+                    return response()->json(['message' => 'Format daftar testimoni tidak valid.'], 422);
+                }
+                foreach ($content['items'] as $row) {
+                    if (! is_array($row) || CmsContentService::rating($row['rating'] ?? null) === null) {
+                        return response()->json(['message' => 'Pilih rating 1 sampai 5 bintang untuk setiap testimoni.'], 422);
+                    }
                 }
             }
         }
@@ -567,13 +583,13 @@ class CmsController
                 $page->updated_at = now();
                 $page->save();
 
-                // Media lama halaman/partner yang sudah tidak direferensikan lagi masuk Sampah CMS.
-                $this->softDeleteUnusedMedia($oldMediaIds, (int) $userId);
-                $this->softDeleteUnusedMedia($oldPartnerMediaIds, (int) $userId);
-
                 if (Schema::hasTable('cms_page_drafts')) {
                     DB::table('cms_page_drafts')->where('page_id', $page->page_id)->delete();
                 }
+
+                // Media lama halaman/partner yang sudah tidak direferensikan lagi masuk Sampah CMS.
+                $this->softDeleteUnusedMedia($oldMediaIds, (int) $userId);
+                $this->softDeleteUnusedMedia($oldPartnerMediaIds, (int) $userId);
             });
         } catch (\InvalidArgumentException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
@@ -636,6 +652,45 @@ class CmsController
             }
         }
 
+        if (! Schema::hasTable('cms_page_drafts')) {
+            return false;
+        }
+
+        // Draft menyimpan URL dalam JSON, termasuk gambar daftar dan logo partner.
+        $path = DB::table('cms_media')->where('media_id', $mediaId)->value('file_path');
+        foreach (DB::table('cms_page_drafts')->sharedLock()->pluck('content') as $json) {
+            $draft = json_decode($json, true);
+            if (! is_array($draft)) {
+                // Jangan menghapus file bila referensi tidak bisa diperiksa.
+                return true;
+            }
+            if ($this->draftUsesMedia($draft, $mediaId, (string) $path)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function draftUsesMedia(array $content, int $mediaId, string $path): bool
+    {
+        foreach ($content as $key => $value) {
+            if (is_array($value)) {
+                if ($this->draftUsesMedia($value, $mediaId, $path)) {
+                    return true;
+                }
+                continue;
+            }
+            if (! in_array($key, ['heroImg', 'img', 'hwImg', 'headerLogo', 'logo_url', 'media_id'], true)
+                || (! is_string($value) && ! is_int($value)) || $value === '') {
+                continue;
+            }
+            $ref = (string) $value;
+            if ($ref === (string) $mediaId || $ref === $path || $this->mediaPath($ref) === $path) {
+                return true;
+            }
+        }
+
         return false;
     }
 
@@ -643,7 +698,8 @@ class CmsController
     private function softDeleteUnusedMedia(array $mediaIds, int $userId): void
     {
         foreach (array_unique(array_map('intval', $mediaIds)) as $mediaId) {
-            if ($mediaId <= 0 || $this->isMediaStillUsed($mediaId)) {
+            if ($mediaId <= 0 || ! CmsMedia::whereNull('deleted_at')->lockForUpdate()->find($mediaId)
+                || $this->isMediaStillUsed($mediaId)) {
                 continue;
             }
 
@@ -885,7 +941,7 @@ class CmsController
                             : (is_scalar($raw) ? trim((string) $raw) : '');
 
                         if ($itemKey === 'rating') {
-                            $item[$itemKey] = (string) min(5, max(1, (int) ($item[$itemKey] === '' ? 5 : $item[$itemKey])));
+                            $item[$itemKey] = (string) CmsContentService::rating($raw);
                         }
                     }
 
@@ -1084,7 +1140,16 @@ class CmsController
             return $media ? CmsContentService::mediaUrl($media->file_path) : '';
         }
 
-        return $value; // URL gambar yang sudah tersimpan
+        // Kunci media lokal sampai Draft tersimpan agar tidak dihapus bersamaan.
+        $path = $this->mediaPath($value);
+        $media = CmsMedia::where(function ($query) use ($value, $path) {
+            $query->where('file_path', $value)->orWhere('file_path', $path);
+        })->lockForUpdate()->first();
+        if ($media?->deleted_at || (! $media && str_starts_with($path, 'cms/'))) {
+            throw new \InvalidArgumentException('Gambar sudah tidak tersedia. Pilih atau unggah kembali gambar.');
+        }
+
+        return $media ? CmsContentService::mediaUrl($media->file_path) : $value;
     }
 
     /**
@@ -1120,7 +1185,7 @@ class CmsController
 
                 $text = is_scalar($raw) ? trim((string) $raw) : '';
                 if ($key === 'rating') {
-                    $text = (string) min(5, max(1, (int) ($text === '' ? 5 : $text)));
+                    $text = (string) CmsContentService::rating($raw);
                 }
                 $item[$key] = $text;
 
@@ -1166,13 +1231,7 @@ class CmsController
         }
 
         // URL gambar yang sudah tersimpan: cari kembali media_id-nya.
-        $path = parse_url($value, PHP_URL_PATH) ?: $value;
-        $prefix = parse_url(Storage::disk('public')->url(''), PHP_URL_PATH) ?: '';
-        if ($prefix !== '' && str_starts_with($path, $prefix)) {
-            $path = substr($path, strlen($prefix));
-        }
-        $path = ltrim(rawurldecode($path), '/');
-
+        $path = $this->mediaPath($value);
         $media = CmsMedia::whereNull('deleted_at')
             ->where(function ($query) use ($value, $path) {
                 $query->where('file_path', $value)->orWhere('file_path', $path);
@@ -1180,6 +1239,17 @@ class CmsController
             ->first();
 
         return $media ? (int) $media->media_id : null;
+    }
+
+    private function mediaPath(string $value): string
+    {
+        $path = parse_url($value, PHP_URL_PATH) ?: $value;
+        $prefix = parse_url(Storage::disk('public')->url(''), PHP_URL_PATH) ?: '';
+        if ($prefix !== '' && str_starts_with($path, $prefix)) {
+            $path = substr($path, strlen($prefix));
+        }
+
+        return ltrim(rawurldecode($path), '/');
     }
 
     private function storeDataUri(string $dataUri, $userId): int
@@ -1205,7 +1275,20 @@ class CmsController
         $fileName = Str::uuid().'.'.self::IMAGE_MIMES[$mime];
         $filePath = 'cms/'.$fileName;
 
-        Storage::disk('public')->put($filePath, $binary);
+        // Hanya berkas UUID baru milik transaksi ini yang dibersihkan saat rollback.
+        $disk = Storage::disk('public');
+        DB::afterRollBack(static function () use ($disk, $filePath) {
+            try {
+                if (! $disk->delete($filePath)) {
+                    Log::warning('Gagal membersihkan unggahan CMS setelah rollback.', ['path' => $filePath]);
+                }
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
+        if (! $disk->put($filePath, $binary)) {
+            throw new \RuntimeException('Gambar CMS gagal disimpan.');
+        }
 
         $media = CmsMedia::create([
             'file_name' => $fileName,
